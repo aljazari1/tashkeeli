@@ -1,0 +1,505 @@
+/* التشكيل — Dinosaur Community Edition (Refined Jurassic Emerald & Fossil Amber Theme) */
+
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --btt-primary: #1e5c3e;
+    --btt-primary-dark: #133e29;
+    --btt-primary-soft: #e6f4ec;
+    --btt-amber: #c97b18;
+    --btt-amber-light: #fef3c7;
+    --btt-amber-border: #f59e0b;
+    --btt-bg: #f3f7f1;
+    --btt-surface: #ffffff;
+    --btt-border: #d0dfd0;
+    --btt-text: #14261c;
+    --btt-muted: #4b6355;
+    --btt-success-bg: #ecfdf5;
+    --btt-success-fg: #065f46;
+    --btt-warn-bg: #fffbeb;
+    --btt-warn-fg: #92400e;
+    --btt-err-bg: #fef2f2;
+    --btt-err-fg: #991b1b;
+}
+
+html, body, [class*="css"] {
+    font-family: 'Cairo', 'Noto Sans Arabic', 'Tahoma', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.stApp {
+    background-color: var(--btt-bg);
+    background-image:
+        radial-gradient(circle at 12% 14%, rgba(30, 92, 62, 0.05) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(201, 123, 24, 0.06) 0%, transparent 40%);
+    color: var(--btt-text);
+}
+
+/* Centered Jurassic Hero Banner with Cute Cartoon Dinosaur Above "التشكيل" */
+.btt-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(155deg, #0c261a 0%, #16442e 48%, #215c3e 80%, #6b4312 100%);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 2rem 2rem 1.75rem 2rem;
+    margin-bottom: 1.4rem;
+    border: 2px solid rgba(245, 185, 66, 0.42);
+    box-shadow: 0 14px 34px rgba(12, 38, 26, 0.18);
+    text-align: center;
+}
+
+.btt-hero-fern-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.btt-hero-centered {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    text-align: center;
+}
+
+.btt-mascot-ring {
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    padding: 4px;
+    background: linear-gradient(135deg, #f7c95c, #d98a1c, #46bd77);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), 0 0 22px rgba(245, 185, 66, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.2rem;
+}
+
+.btt-mascot-img {
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: #103223;
+}
+
+.btt-brand-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+}
+
+.btt-brand-title {
+    font-size: 2.55rem;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1.18;
+    color: #ffffff !important;
+    text-align: center !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.btt-dino-edition-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    color: #1c1917;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 0.24rem 0.75rem;
+    border-radius: 999px;
+}
+
+.btt-brand-tagline {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #fde68a;
+    margin: 0.1rem 0 0.2rem 0;
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: center !important;
+}
+
+.btt-brand-subtitle {
+    font-size: 0.98rem;
+    color: rgba(255, 255, 255, 0.94);
+    margin: 0;
+    max-width: 680px;
+    line-height: 1.7;
+    text-align: center !important;
+}
+
+.btt-badge-row {
+    margin-top: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(12, 38, 26, 0.62);
+    border: 1px solid rgba(253, 230, 138, 0.42);
+    color: #fef3c7;
+    padding: 0.32rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+/* Professional Icon + Title Heading Row */
+.btt-heading-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.14rem;
+    font-weight: 800;
+    color: var(--btt-primary-dark);
+    margin: 0.5rem 0 0.7rem 0;
+}
+
+/* Minimalist SVG Section Divider */
+.btt-dino-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 1rem 0 1.1rem 0;
+}
+
+.btt-dino-divider-line {
+    flex: 1;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #b8d2bc, #e6b86a, transparent);
+    border-radius: 2px;
+}
+
+.btt-dino-tracks {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    opacity: 0.85;
+}
+
+/* Section Card */
+.btt-card {
+    background: var(--btt-surface);
+    border: 1.5px solid var(--btt-border);
+    border-inline-start: 5px solid var(--btt-primary);
+    border-radius: 14px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 3px 10px rgba(20, 38, 28, 0.05);
+}
+
+.btt-amber-card {
+    background: #fffdf7;
+    border: 1.5px solid #f0d49c;
+    border-inline-start: 5px solid var(--btt-amber);
+    border-radius: 14px;
+    padding: 0.95rem 1.25rem;
+    margin-bottom: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+.btt-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--btt-primary-dark);
+    margin: 0 0 0.65rem 0;
+}
+
+/* Analysis & Status Pills */
+.btt-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.78rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-inline-end: 0.45rem;
+    margin-bottom: 0.25rem;
+}
+
+.btt-pill-success {
+    background: var(--btt-success-bg);
+    color: var(--btt-success-fg);
+    border: 1px solid #a7f3d0;
+}
+
+.btt-pill-warn {
+    background: var(--btt-warn-bg);
+    color: var(--btt-warn-fg);
+    border: 1px solid #fde68a;
+}
+
+.btt-pill-err {
+    background: var(--btt-err-bg);
+    color: var(--btt-err-fg);
+    border: 1px solid #fecaca;
+}
+
+.btt-pill-info {
+    background: #e6f4ec;
+    color: #14532d;
+    border: 1px solid #a7d7b8;
+}
+
+/* Metric boxes with guaranteed crisp contrast & visibility in RTL and LTR */
+div[data-testid="stMetric"] {
+    background: #ffffff !important;
+    border: 1.5px solid var(--btt-border) !important;
+    border-top: 3.5px solid var(--btt-primary) !important;
+    border-radius: 12px !important;
+    padding: 0.85rem 1rem !important;
+    box-shadow: 0 2px 6px rgba(20, 38, 28, 0.05) !important;
+}
+
+div[data-testid="stMetricLabel"],
+div[data-testid="stMetricLabel"] *,
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] label p {
+    color: #365242 !important;
+    opacity: 1 !important;
+    font-weight: 700 !important;
+    overflow: visible !important;
+}
+
+div[data-testid="stMetricValue"],
+div[data-testid="stMetricValue"] * {
+    color: #113a26 !important;
+    opacity: 1 !important;
+    font-weight: 900 !important;
+    overflow: visible !important;
+}
+
+/* File uploader polish with guaranteed high contrast */
+section[data-testid="stFileUploaderDropzone"] {
+    background: linear-gradient(180deg, #f8fbf6 0%, #eef6ec 100%);
+    border: 2.5px dashed #2e7d52;
+    border-radius: 16px;
+    padding: 1.5rem;
+    color: #14261c;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+section[data-testid="stFileUploaderDropzone"] small,
+section[data-testid="stFileUploaderDropzone"] span,
+div[data-testid="stFileUploader"] label,
+div[data-testid="stFileUploader"] label p {
+    color: #1d3528 !important;
+    opacity: 1 !important;
+    font-weight: 600;
+}
+
+section[data-testid="stFileUploaderDropzone"] button {
+    background: linear-gradient(135deg, #1e5c3e, #15442d) !important;
+    color: #ffffff !important;
+    border: 1.5px solid #f59e0b !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    padding: 0.45rem 1rem !important;
+}
+
+section[data-testid="stFileUploaderDropzone"] button *,
+section[data-testid="stFileUploaderDropzone"] button svg {
+    color: #ffffff !important;
+    fill: #ffffff !important;
+}
+
+section[data-testid="stFileUploaderDropzone"] button:hover {
+    background: linear-gradient(135deg, #133e29, #0e2d1e) !important;
+    box-shadow: 0 4px 12px rgba(30, 92, 62, 0.25);
+}
+
+section[data-testid="stFileUploaderDropzone"]:hover {
+    border-color: var(--btt-amber);
+    box-shadow: 0 4px 16px rgba(201, 123, 24, 0.14);
+}
+
+/* Sidebar clean botanical surface */
+section[data-testid="stSidebar"] {
+    background-color: #ffffff;
+    border-inline-start: 2px solid #d0dfd0;
+}
+
+.btt-sidebar-brand {
+    background: linear-gradient(135deg, #103222, #1e5c3e);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.9rem;
+    border: 1.5px solid rgba(245, 185, 66, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.btt-sidebar-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #f5b942;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.btt-sidebar-brand h3 {
+    margin: 0;
+    color: #ffffff !important;
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+.btt-sidebar-brand p {
+    margin: 0.15rem 0 0 0;
+    color: #fde68a !important;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.btt-status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: #203b2c;
+    margin: 0.35rem 0;
+    font-weight: 600;
+}
+
+/* Progress Bar Jurassic Emerald-Amber Gradient */
+div[data-testid="stProgress"] > div > div > div > div {
+    background: linear-gradient(90deg, #1e5c3e 0%, #2e8b57 60%, #e69a28 100%) !important;
+}
+
+/* Preview Reading Surface */
+.btt-preview-box {
+    background: #ffffff;
+    border: 1.5px solid var(--btt-border);
+    border-radius: 14px;
+    padding: 1.35rem 1.55rem;
+    max-height: 540px;
+    overflow-y: auto;
+    font-size: 1.05rem;
+    line-height: 1.9;
+    color: #14261c;
+}
+
+.btt-preview-page-header {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--btt-primary-dark);
+    background: #eef6ec;
+    border-inline-start: 4px solid var(--btt-amber);
+    border-radius: 8px;
+    padding: 0.4rem 0.85rem;
+    margin: 0.85rem 0 0.65rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Primary & Download Buttons */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #1e5c3e 0%, #15442d 100%) !important;
+    color: #ffffff !important;
+    border: 1.5px solid #d98a1c !important;
+    border-radius: 12px !important;
+    font-weight: 800 !important;
+    padding: 0.65rem 1.25rem !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #14402b 0%, #0e2e1f 100%) !important;
+    box-shadow: 0 6px 16px rgba(20, 64, 43, 0.24) !important;
+}
+
+.stDownloadButton > button {
+    width: 100%;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    padding: 0.55rem 1.15rem !important;
+    background: linear-gradient(135deg, #1e5c3e 0%, #246b48 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid #133e29 !important;
+}
+
+.stDownloadButton > button:hover {
+    background: linear-gradient(135deg, #133e29 0%, #1a5236 100%) !important;
+    color: #ffffff !important;
+}
+
+/* Arabic Automatic Diacritization (Tashkeel) Side-by-Side Comparison */
+.btt-diff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin: 0.75rem 0 1rem 0;
+}
+
+.btt-diff-pane {
+    background: #ffffff;
+    border: 1.5px solid var(--btt-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(20, 38, 28, 0.04);
+}
+
+.btt-diff-pane-accent {
+    border-color: #2e7d52;
+    border-top: 3.5px solid var(--btt-amber);
+}
+
+.btt-diff-header {
+    background: #eef6ec;
+    color: var(--btt-primary-dark);
+    font-weight: 800;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid var(--btt-border);
+}
+
+.btt-diff-body {
+    padding: 1rem 1.15rem;
+    max-height: 360px;
+    overflow-y: auto;
+    font-size: 1.12rem;
+    line-height: 2.15;
+    color: #14261c;
+    unicode-bidi: plaintext;
+    text-align: right;
+}
+
+.btt-tashkeel-added {
+    background: #e6f6ec;
+    border-bottom: 2px solid #d98a1c;
+    border-radius: 4px;
+    padding: 0 2px;
+}
+
+.btt-harakat-bar {
+    background: #fffdf7;
+    border: 1px dashed #d98a1c;
+    border-radius: 10px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.95rem;
+    color: #14261c;
+    margin-bottom: 0.6rem;
+}

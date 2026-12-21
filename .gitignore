@@ -1,0 +1,19 @@
+# Local Python environments & caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Temporary working files & local conversion outputs (never commit user books!)
+.work_tmp/
+output/*
+!output/.gitkeep
+
+# Local tessdata & duplicate ONNX copy (docs/models/catt_eo.int8.onnx is shared cleanly)
+tessdata/
+models/tashkeel/*.onnx
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+*.log
