@@ -75,14 +75,14 @@ export async function loadAndAnalyzePdf(arrayBuffer, fileName, password = "") {
         wrongPassword: err.code === 2,
         error:
           err.code === 2
-            ? "كلمة المرور غير صحيحة. تأكد وحاول مرة أخرى. / Incorrect PDF password."
-            : "هذا الملف محمي بكلمة مرور. أدخل كلمة المرور المصرح بها للمتابعة. / Password-protected PDF.",
+            ? "كلمة المرور غير صحيحة. تأكد من الكلمة وحاول مرة أخرى."
+            : "هذا الملف محمي بكلمة مرور. أدخل كلمة المرور المصرح بها للمتابعة.",
       };
     }
     return {
       ok: false,
       corrupted: true,
-      error: `تعذر فتح ملف PDF أو أنه تالف (${err?.message || err}). / Unable to read PDF.`,
+      error: `تعذر فتح ملف PDF أو أنه تالف (${err?.message || err}).`,
     };
   }
 

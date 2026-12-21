@@ -56,12 +56,11 @@ def render_hero(ui_lang: str) -> None:
           <div class="btt-hero-centered">
             {mascot_html}
             <div class="btt-brand-title-row">
-              <h1 class="btt-brand-title">{t("app_name", ui_lang)}</h1>
+              <h1 class="btt-brand-title">{config.APP_NAME}</h1>
             </div>
-            <span class="btt-dino-edition-chip">{leaf_svg}<span>{t("edition_chip", ui_lang)}</span></span>
-            <div class="btt-brand-tagline">{config.APP_TAGLINE}</div>
-            <p class="btt-brand-subtitle">{t("subtitle", ui_lang)}</p>
-            <span class="btt-badge-row">{shield_svg}<span>{t("offline_badge", ui_lang)}</span></span>
+            <span class="btt-dino-edition-chip">{leaf_svg}<span>{t("edition_chip", "ar")}</span></span>
+            <p class="btt-brand-subtitle">{t("subtitle", "ar")}</p>
+            <span class="btt-badge-row">{shield_svg}<span>{t("offline_badge", "ar")}</span></span>
           </div>
         </div>
         """
@@ -507,38 +506,25 @@ def render_home(ui_lang: str) -> None:
     _render_analysis_summary(analysis, ui_lang)
     st.markdown(dino_tracks_divider_html(), unsafe_allow_html=True)
 
-    st.markdown(section_heading_html("sliders", t("settings_title", ui_lang)), unsafe_allow_html=True)
+    st.markdown(section_heading_html("sliders", "2. إعدادات التحويل والتشكيل"), unsafe_allow_html=True)
 
-    col_lang, col_qual = st.columns(2)
-
-    lang_keys = list(config.LANGUAGE_OPTIONS.keys())
-    default_lang_idx = lang_keys.index("auto")
-    if analysis.detected_language in lang_keys:
-        default_lang_idx = lang_keys.index(analysis.detected_language)
-
-    with col_lang:
-        selected_lang = st.selectbox(
-            t("ocr_lang_label", ui_lang),
-            options=lang_keys,
-            index=default_lang_idx,
-            format_func=lambda k: config.LANGUAGE_OPTIONS[k][ui_lang],
-        )
-
+    selected_lang = "ara"
     qual_keys = list(config.QUALITY_PRESETS.keys())
-    with col_qual:
-        selected_quality = st.selectbox(
-            t("quality_label", ui_lang),
-            options=qual_keys,
-            index=qual_keys.index("balanced"),
-            format_func=lambda k: (
-                config.QUALITY_PRESETS[k].label_ar if ui_lang == "ar" else config.QUALITY_PRESETS[k].label_en
-            ),
-        )
-        st.caption(
-            config.QUALITY_PRESETS[selected_quality].description_ar
-            if ui_lang == "ar"
-            else config.QUALITY_PRESETS[selected_quality].description_en
-        )
+    selected_quality = st.selectbox(
+        t("quality_label", "ar"),
+        options=qual_keys,
+        index=qual_keys.index("balanced"),
+        format_func=lambda k: config.QUALITY_PRESETS[k].label_ar,
+    )
+    st.caption(config.QUALITY_PRESETS[selected_quality].description_ar)
+
+    # خيار التشكيل الآلي مباشرة عند رفع ملف PDF
+    enable_auto_tashkeel = st.checkbox(
+        "تفعيل التشكيل الآلي للنص العربي تلقائياً بعد استخراج صفحات الكتاب",
+        value=True,
+        help="يُشكّل النص المستخرج آلياً عبر نموذج CATT-EO المحلي مع الاحتفاظ بنسخة كاملة من النص الأصلي.",
+    )
+    st.session_state["auto_tashkeel_after_ocr"] = enable_auto_tashkeel
 
     tess_env = check_tesseract_environment()
     will_need_ocr = analysis.scanned_pages > 0 or analysis.mixed_pages > 0

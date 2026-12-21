@@ -22,7 +22,7 @@ export function exportTxt(pages, filename, includePageHeaders = true) {
   const chunks = pages.map((pg) => {
     const parts = [];
     if (includePageHeaders) {
-      parts.push(`==================== صفحة ${pg.pageNumber} | Page ${pg.pageNumber} ====================`);
+      parts.push(`==================== صفحة ${pg.pageNumber} ====================`);
     }
     if (pg.status === "failed") {
       parts.push(`[تنبيه: فشلت معالجة الصفحة ${pg.pageNumber} — ${pg.error || "خطأ غير معروف"}]`);
@@ -58,13 +58,14 @@ export async function exportDocx(pages, filename, options = {}) {
       children.push(
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          bidirectional: isRtlText(pg.text || "صفحة"),
+          bidirectional: true,
           spacing: { after: 140 },
           children: [
             new TextRun({
-              text: `— صفحة ${pg.pageNumber} | Page ${pg.pageNumber} —`,
+              text: `— صفحة ${pg.pageNumber} —`,
               size: 18,
               color: "64748B",
+              rightToLeft: true,
               font: "Arial",
             }),
           ],
@@ -214,7 +215,7 @@ export function openDiacritizedPrintPdf(pages, title = "التشكيل") {
         .join("");
       return `
         <section class="page-block">
-          <div class="page-hdr">— صفحة ${pg.pageNumber} | Page ${pg.pageNumber} —</div>
+          <div class="page-hdr">— صفحة ${pg.pageNumber} —</div>
           ${paras || "<p class='blank'>[صفحة فارغة]</p>"}
         </section>
       `;

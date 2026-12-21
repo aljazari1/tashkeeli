@@ -25,6 +25,12 @@ export function cleanExtractedText(text) {
   let s = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   s = normalizeArabicPresentationForms(s);
   s = s.replace(CTRL_RE, "").replace(/\uFFFD/g, "").replace(/\u00AD/g, "").replace(STRAY_BIDI_RE, "");
+  // Fix common PDF.js visual-order Lam-Alef ligature inversions (safe zero-false-positive patterns)
+  s = s.replace(/األ/g, "الأ").replace(/اإل/g, "الإ").replace(/اآل/g, "الآ");
+  // Standalone "ال" never occurs as an isolated Arabic word; it is inverted "لا"
+  s = s.replace(/(^|[\s،؛؟.,:()«»"'\-])ال(?=[\s،؛؟.,:()«»"'\-]|$)/g, "$1لا");
+  // Re-attach floating PDF diacritics separated by stray space (e.g. "أذنابا ً" -> "أذناباً")
+  s = s.replace(/[ \t]+([\u064B-\u0652]+)/g, "$1");
   const lines = s.split("\n").map((ln) => {
     let cl = ln.replace(/[ \t\u00A0]+/g, " ").trim();
     cl = cl.replace(/\s+([،؛؟.,;:!?])/g, "$1");

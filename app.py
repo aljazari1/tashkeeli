@@ -49,7 +49,7 @@ def _inject_styles(ui_lang: str) -> None:
 
 
 def _render_sidebar(ui_lang: str) -> str:
-    """Render sidebar with cute mascot avatar, language toggle, engine health, and privacy controls."""
+    """Render pure-Arabic sidebar with mascot avatar, engine health, and privacy controls."""
     with st.sidebar:
         mascot_uri = get_mascot_data_uri()
         avatar_html = (
@@ -59,24 +59,13 @@ def _render_sidebar(ui_lang: str) -> str:
         )
         st.markdown(
             f'<div class="btt-sidebar-brand">{avatar_html}'
-            f'<div><h3>{t("app_name", ui_lang)}</h3>'
-            f'<p>{t("edition_chip", ui_lang)} • v{config.APP_VERSION}</p></div></div>',
+            f'<div><h3>{config.APP_NAME}</h3>'
+            f'<p>{t("edition_chip", "ar")} • الإصدار {config.APP_VERSION}</p></div></div>',
             unsafe_allow_html=True,
         )
 
-        chosen_lang = st.radio(
-            t("lang_label", ui_lang),
-            options=["ar", "en"],
-            index=0 if ui_lang == "ar" else 1,
-            format_func=lambda k: "العربية (RTL)" if k == "ar" else "English (LTR)",
-            horizontal=True,
-        )
-        if chosen_lang != ui_lang:
-            st.session_state["ui_lang"] = chosen_lang
-            st.rerun()
-
         st.divider()
-        st.markdown(section_heading_html("cpu", t("sidebar_env", ui_lang)), unsafe_allow_html=True)
+        st.markdown(section_heading_html("cpu", t("sidebar_env", "ar")), unsafe_allow_html=True)
 
         env = check_tesseract_environment()
         ok_svg = svg_icon("check_circle", size=15, color="#059669")
@@ -84,58 +73,52 @@ def _render_sidebar(ui_lang: str) -> str:
 
         if env.installed:
             st.markdown(
-                f'<div class="btt-status-row">{ok_svg}<span>Tesseract OCR v{env.version}</span></div>'
-                f'<div class="btt-status-row">{ok_svg if env.has_arabic else err_svg}<span>العربية (ara)</span>'
-                f'&nbsp;|&nbsp;{ok_svg if env.has_english else err_svg}<span>English (eng)</span></div>',
+                f'<div class="btt-status-row">{ok_svg}<span>محرك التعرف الضوئي Tesseract {env.version}</span></div>'
+                f'<div class="btt-status-row">{ok_svg if env.has_arabic else err_svg}<span>حزمة اللغة العربية (ara)</span></div>',
                 unsafe_allow_html=True,
             )
         else:
-            st.error("Tesseract OCR غير مثبت" if ui_lang == "ar" else "Tesseract OCR not found")
+            st.error("محرك التعرف الضوئي غير مثبت على الجهاز")
 
         diac_env = check_diacritizer_environment()
         if diac_env.available:
             st.markdown(
                 f'<div class="btt-status-row">{ok_svg}'
-                f'<span>Arabic Diacritization (CATT-EO • {diac_env.model_size_mb} MB)</span></div>',
+                f'<span>محرك التشكيل العصبي المحلي ({diac_env.model_size_mb} م.ب)</span></div>',
                 unsafe_allow_html=True,
             )
         else:
             st.markdown(
-                f'<div class="btt-status-row">{err_svg}'
-                f'<span>{"التشكيل الآلي: النموذج غير متوفر" if ui_lang == "ar" else "Arabic Diacritization: Missing model"}</span></div>',
+                f'<div class="btt-status-row">{err_svg}<span>محرك التشكيل الآلي: النموذج غير متوفر</span></div>',
                 unsafe_allow_html=True,
             )
 
         _, free_mb = check_disk_space(config.TEMP_ROOT_DIR)
         temp_mb = get_directory_size_mb(config.TEMP_ROOT_DIR)
-        st.caption(f"{t('disk_free_label', ui_lang)}: **{free_mb / 1024:.1f} GB**")
-        st.caption(f"{t('temp_size_label', ui_lang)}: **{temp_mb:.2f} MB**")
+        st.caption(f"{t('disk_free_label', 'ar')}: **{free_mb / 1024:.1f} ج.ب**")
+        st.caption(f"{t('temp_size_label', 'ar')}: **{temp_mb:.2f} م.ب**")
 
         st.divider()
-        st.markdown(section_heading_html("shield", t("sidebar_privacy", ui_lang)), unsafe_allow_html=True)
-        st.caption(t("privacy_note", ui_lang))
+        st.markdown(section_heading_html("shield", t("sidebar_privacy", "ar")), unsafe_allow_html=True)
+        st.caption(t("privacy_note", "ar"))
 
         fm = FileManager()
         if st.button(
-            t("clean_temp_btn", ui_lang),
+            t("clean_temp_btn", "ar"),
             icon=":material/delete_sweep:",
             use_container_width=True,
         ):
             if st.session_state.get("active_job") is not None:
-                st.warning(
-                    "أوقف المعالجة الجارية أولاً قبل تنظيف الملفات المؤقتة."
-                    if ui_lang == "ar"
-                    else "Stop the active job before cleaning temporary files."
-                )
+                st.warning("أوقف المعالجة الجارية أولاً قبل تنظيف الملفات المؤقتة.")
             else:
                 removed = fm.cleanup_all_temp()
                 st.session_state.pop("uploaded_hash", None)
                 st.session_state.pop("uploaded_path", None)
                 st.session_state.pop("book_analysis", None)
-                st.success(t("clean_temp_done", ui_lang).format(n=removed))
+                st.success(t("clean_temp_done", "ar").format(n=removed))
 
         if st.button(
-            t("clear_session_btn", ui_lang),
+            t("clear_session_btn", "ar"),
             icon=":material/refresh:",
             use_container_width=True,
         ):
@@ -150,22 +133,19 @@ def _render_sidebar(ui_lang: str) -> str:
                 st.session_state.pop(key, None)
             st.rerun()
 
-    return chosen_lang
+    return "ar"
 
 
 def main() -> None:
-    if "ui_lang" not in st.session_state:
-        st.session_state["ui_lang"] = "ar"
-
-    ui_lang = st.session_state["ui_lang"]
-    _inject_styles(ui_lang)
-    ui_lang = _render_sidebar(ui_lang)
+    st.session_state["ui_lang"] = "ar"
+    _inject_styles("ar")
+    _render_sidebar("ar")
 
     last_report = st.session_state.get("last_report")
     if last_report is not None:
-        render_results(last_report, ui_lang)
+        render_results(last_report, "ar")
     else:
-        render_home(ui_lang)
+        render_home("ar")
 
 
 if __name__ == "__main__":

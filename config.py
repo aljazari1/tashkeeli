@@ -10,10 +10,9 @@ from pathlib import Path
 from typing import Dict, Optional
 
 APP_NAME = "التشكيل"
-APP_NAME_EN = "Al-Tashkeel"
 APP_VERSION = "1.0.0"
-APP_TAGLINE = "Turn Every Book Into Editable & Vocalized Text."
-APP_TAGLINE_AR = "حوّل كل كتاب إلى نص رقمي مشكول وقابل للنسخ والتعديل والبحث."
+APP_TAGLINE = "حوّل كتبك العربية المصوّرة إلى نصوص مشكولة وقابلة للنسخ والتعديل والبحث."
+APP_TAGLINE_AR = APP_TAGLINE
 
 BASE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = BASE_DIR / "output"

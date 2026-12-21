@@ -87,6 +87,13 @@ def clean_extracted_text(text: str, preserve_diacritics: bool = True) -> str:
     # Normalize Arabic presentation forms only (avoids unwanted NFKC side-effects elsewhere)
     cleaned = normalize_arabic_presentation_forms(cleaned)
 
+    # Fix common PDF visual-order Lam-Alef ligature inversions (100% safe Arabic patterns)
+    cleaned = cleaned.replace("األ", "الأ").replace("اإل", "الإ").replace("اآل", "الآ")
+    # Standalone definite article "ال" never exists alone in Arabic; it is inverted "لا"
+    cleaned = re.sub(r"(^|[\s،؛؟.,:()«»\"'\-])ال(?=[\s،؛؟.,:()«»\"'\-]|$)", r"\1لا", cleaned)
+    # Re-attach orphaned floating Arabic diacritics separated by stray PDF whitespace
+    cleaned = re.sub(r"[ \t]+([\u064B-\u0652]+)", r"\1", cleaned)
+
     # Remove control characters and replacement chars
     cleaned = _CONTROL_CHARS_RE.sub("", cleaned)
     cleaned = cleaned.replace("\uFFFD", "")

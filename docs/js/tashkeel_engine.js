@@ -58,6 +58,96 @@ const CATT_TAG_TO_UNICODE = [
 
 const BOUNDARY_CHARS = new Set(["\n", ".", "!", "؟", "؛", "?", "。"]);
 
+const GENUINE_AAL_PREFIXES = ["آلة", "آلات", "آلي", "آلام", "آلاف", "آله", "آلت", "آلو"];
+const DEFINITE_PREFIX_RE = /^[وفبك]?[اآٱ]ل[\u0621-\u064A]{2,}$/;
+const TANWIN_TO_VOWEL = { "\u064B": "\u064E", "\u064C": "\u064F", "\u064D": "\u0650" };
+
+function sanitizeSingleCharMarks(marks) {
+  if (!marks || marks.length <= 1) return marks || "";
+  const hasShadda = marks.includes("\u0651");
+  const vowels = [...marks].filter((c) => c !== "\u0651");
+  return (hasShadda ? "\u0651" : "") + (vowels[0] || "");
+}
+
+function isOcrMisreadDefiniteAal(word) {
+  const bare = word.length >= 4 && "وفبك".includes(word[0]) ? word.slice(1) : word;
+  return bare.startsWith("آل") && bare.length >= 4 && !GENUINE_AAL_PREFIXES.some((p) => bare.startsWith(p));
+}
+
+function isDefiniteAlWord(word) {
+  if (!DEFINITE_PREFIX_RE.test(word)) return false;
+  const bare = word.length >= 4 && "وفبك".includes(word[0]) ? word.slice(1) : word;
+  if (bare.startsWith("آل") && GENUINE_AAL_PREFIXES.some((p) => bare.startsWith(p))) return false;
+  return true;
+}
+
+function applyArabicOrthographicGuards(units, wordIndices, appliedMarks, wordStr, preserveExisting) {
+  if (!wordIndices.length) return;
+
+  // 1. Definite article الـ never takes Tanwin in Arabic grammar
+  if (isDefiniteAlWord(wordStr)) {
+    const tail = wordIndices.slice(-2);
+    for (const ui of tail) {
+      if (preserveExisting && units[ui].existingMarks) continue;
+      let m = appliedMarks[ui];
+      if (!m) continue;
+      for (const [tanwin, vowel] of Object.entries(TANWIN_TO_VOWEL)) {
+        if (m.includes(tanwin)) {
+          appliedMarks[ui] = m.replace(tanwin, vowel);
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Prevent double Fathatan (أذناباً -> أَذْنَابًاً) on final Alef / Alef Maqsura
+  if (wordIndices.length >= 2) {
+    const lastUi = wordIndices[wordIndices.length - 1];
+    const prevUi = wordIndices[wordIndices.length - 2];
+    if (units[lastUi].baseChar === "\u0627" || units[lastUi].baseChar === "\u0649") {
+      const lastM = appliedMarks[lastUi] || "";
+      const prevM = appliedMarks[prevUi] || "";
+      if (lastM.includes("\u064B")) {
+        if (prevM.includes("\u064B")) {
+          appliedMarks[prevUi] = prevM.replace("\u064B", "");
+        } else if (prevM === "\u064E" && !units[prevUi].existingMarks) {
+          appliedMarks[prevUi] = "";
+        }
+      }
+    }
+  }
+
+  // 3. Bare Alef (ا) and Alef Maqsura (ى) never carry short vowels/sukun/shadda
+  const lastUi = wordIndices[wordIndices.length - 1];
+  for (const ui of wordIndices) {
+    if (preserveExisting && units[ui].existingMarks) continue;
+    const ch = units[ui].baseChar;
+    if (ch === "\u0627" || ch === "\u0649") {
+      const m = appliedMarks[ui];
+      if (m && !(ui === lastUi && m === "\u064B")) {
+        appliedMarks[ui] = "";
+      }
+    }
+  }
+
+  // 4. Hamza-below-Alef (إ) always takes Kasra (ِ) inside vocalized words (إِنَّ، إِلَى)
+  const anyVoc = wordIndices.some((ui) => Boolean(appliedMarks[ui]));
+  if (anyVoc) {
+    for (const ui of wordIndices) {
+      if (units[ui].baseChar === "\u0625") {
+        if (!appliedMarks[ui] || !(preserveExisting && units[ui].existingMarks)) {
+          appliedMarks[ui] = "\u0650";
+        }
+      }
+    }
+  }
+
+  // 5. Negation particle لا takes fatha on Lam
+  if (wordStr === "لا" && wordIndices.length === 2 && !appliedMarks[wordIndices[0]]) {
+    appliedMarks[wordIndices[0]] = "\u064E";
+  }
+}
+
 function parseBaseUnits(text) {
   const units = [];
   for (const ch of text) {
@@ -97,8 +187,18 @@ function extractArabicChunks(units, maxChunkChars = 420) {
   const n = units.length;
   while (idx < n) {
     const u = units[idx];
+    // Keep single wrapped line-breaks inside the same grammatical sentence for accurate i'rab;
+    // flush only on real paragraph breaks (\n\n) or sentence-ending punctuation!
+    if (u.baseChar === "\n") {
+      const isParaBreak = idx + 1 < n && units[idx + 1].baseChar === "\n";
+      if (isParaBreak) flush();
+      else if (curIds.length) pendingSpace = true;
+      idx++;
+      continue;
+    }
+
     if (BOUNDARY_CHARS.has(u.baseChar)) {
-      if (curIds.length >= 24 || u.baseChar === "\n") flush();
+      if (curIds.length >= 24) flush();
       else pendingSpace = true;
       idx++;
       continue;
@@ -107,17 +207,25 @@ function extractArabicChunks(units, maxChunkChars = 420) {
     if (u.bwChar !== null) {
       const wordIds = [];
       const wordMap = [];
+      const wordChars = [];
       while (idx < n) {
         const wu = units[idx];
         if (wu.bwChar !== null) {
           wordIds.push(LETTERS_MAP[wu.bwChar]);
           wordMap.push(idx);
+          wordChars.push(wu.baseChar);
           idx++;
         } else if (wu.baseChar === "\u0640") {
           idx++;
         } else {
           break;
         }
+      }
+
+      const rawWord = wordChars.join("");
+      if (isOcrMisreadDefiniteAal(rawWord)) {
+        const aalPos = "وفبك".includes(rawWord[0]) ? 1 : 0;
+        wordIds[aalPos] = LETTERS_MAP["A"];
       }
 
       const needSp = curIds.length && pendingSpace ? 1 : 0;
@@ -243,7 +351,7 @@ export class BrowserArabicDiacritizer {
       enabled: true,
       preserveExisting: true,
       skipUncertain: true,
-      confidenceThreshold: 0.72,
+      confidenceThreshold: 0.76,
       includeCaseEnding: true,
       maxChunkChars: 420,
       ...options,
@@ -309,7 +417,7 @@ export class BrowserArabicDiacritizer {
         }
       }
 
-      const appliedMarks = units.map((u) => u.existingMarks);
+      const appliedMarks = units.map((u) => sanitizeSingleCharMarks(u.existingMarks));
       let arabicWordsTotal = 0;
       let wordsDiacritized = 0;
       let wordsPreservedExisting = 0;
@@ -363,6 +471,7 @@ export class BrowserArabicDiacritizer {
             appliedMarks[ui] = pred.mark;
             changed = true;
           }
+          applyArabicOrthographicGuards(units, wordIndices, appliedMarks, wordStr, cfg.preserveExisting);
           if (changed) wordsDiacritized++;
           else wordsPreservedExisting++;
           continue;
@@ -391,6 +500,7 @@ export class BrowserArabicDiacritizer {
           appliedMarks[ui] = pred.mark;
           if (pred.mark) added = true;
         }
+        applyArabicOrthographicGuards(units, wordIndices, appliedMarks, wordStr, cfg.preserveExisting);
         if (added) wordsDiacritized++;
       }
 

@@ -28,8 +28,9 @@ def _get_store(job_id: str) -> Dict:
     """Retrieve isolated per-job diacritization state (never mutates original report.pages)."""
     all_stores = st.session_state.setdefault("diacritization_store", {})
     if job_id not in all_stores:
+        default_mode = "on" if st.session_state.get("auto_tashkeel_after_ocr", False) else "off"
         all_stores[job_id] = {
-            "mode": "off",  # "off" | "on"
+            "mode": default_mode,  # "off" | "on"
             "auto_results": {},  # page_number -> DiacritizationResult
             "edited_texts": {},  # page_number -> str
             "export_paths": {},  # "docx" | "txt" | "pdf" -> str
@@ -74,9 +75,9 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
     st.markdown(
         section_heading_html(
             "sparkles",
-            "Arabic Diacritization — التشكيل الآلي للنصوص العربية"
+            "التشكيل الآلي للنصوص العربية"
             if is_ar
-            else "Arabic Diacritization (Automatic Tashkeel)",
+            else "التشكيل الآلي للنصوص العربية",
         ),
         unsafe_allow_html=True,
     )
@@ -112,7 +113,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
     )
 
     mode_choice = st.radio(
-        "إعداد Arabic Diacritization" if is_ar else "Arabic Diacritization Setting",
+        "إعداد التشكيل الآلي",
         options=["off", "on"],
         index=0 if store["mode"] == "off" else 1,
         format_func=lambda k: (

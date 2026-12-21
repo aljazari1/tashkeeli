@@ -1,8 +1,7 @@
-/* Main application controller for التشكيل (100% browser-native web app for GitHub Pages) */
+/* وحدة التحكم الرئيسية لمنصة «التشكيل» — عربية 100% وتعمل محلياً داخل المتصفح */
 
 import { buildComparisonHtml, escapeHtml, isRtlText } from "./arabic_utils.js";
 import { buildMergedSearchablePdf, exportDocx, exportTxt, openDiacritizedPrintPdf, triggerDownload } from "./exporters.js";
-import { I18N } from "./i18n.js";
 import { BrowserOcrEngine } from "./ocr_engine.js";
 import { getDigitalPageResult, loadAndAnalyzePdf, renderPageToCanvas } from "./pdf_engine.js";
 import { BrowserArabicDiacritizer } from "./tashkeel_engine.js";
@@ -11,30 +10,45 @@ const ocrEngine = new BrowserOcrEngine();
 const diacritizer = new BrowserArabicDiacritizer("./models/catt_eo.int8.onnx");
 
 const state = {
-  lang: "ar",
   activeTab: "pdf", // "pdf" | "tashkeel"
   pdfBytes: null,
   fileName: "",
   analysis: null,
   cancelRequested: false,
   isRunning: false,
-  results: [],
+  results: [], // [{ pageNumber, status, method, text (original), diacritizedText, diacResult, confidence, error, pdfBytes }]
+  pdfDiacritizedApplied: false,
+  previewView: "diacritized", // "diacritized" | "original" | "diff"
   searchablePdfBytes: null,
-  // Diacritization state
+  // حالة استوديو التشكيل المباشر / التعديل اليدوي
   tashkeelSourceOriginal: "",
   tashkeelLastResult: null,
   tashkeelEditedText: "",
-  tashkeelPageMode: false, // true when working on extracted PDF pages
+  tashkeelPageMode: false,
   tashkeelPageMap: new Map(), // pageNumber -> edited diacritized string
+  tashkeelResultMap: new Map(), // pageNumber -> DiacritizationResult
   tashkeelSelectedPage: 1,
 };
 
 const $ = (id) => document.getElementById(id);
-const tr = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key] || key;
+
+const METHOD_AR = {
+  digital_extract: "استخراج نصي مباشر",
+  ocr: "تعرف ضوئي",
+  skipped_blank: "صفحة فارغة",
+  failed: "فشل",
+};
+
+const STATUS_AR = {
+  success: "ناجحة",
+  needs_review: "تحتاج مراجعة",
+  failed: "فشلت",
+  blank: "فارغة",
+};
 
 function formatSize(bytes) {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} م.ب`;
+  return `${(bytes / 1024).toFixed(1)} ك.ب`;
 }
 
 function formatElapsed(ms) {
@@ -44,26 +58,7 @@ function formatElapsed(ms) {
 }
 
 function baseStem(name) {
-  return (name || "altashkeel_book").replace(/\.pdf$/i, "").replace(/[^\w\-\u0600-\u06FF ]+/g, "_").trim() || "book";
-}
-
-function applyLocalization() {
-  const dir = tr("dir");
-  document.documentElement.lang = state.lang;
-  document.documentElement.dir = dir;
-
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const key = el.getAttribute("data-i18n");
-    if (key) el.textContent = tr(key);
-  });
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-    const key = el.getAttribute("data-i18n-placeholder");
-    if (key) el.placeholder = tr(key);
-  });
-
-  if (state.analysis) renderAnalysisCard();
-  if (state.results.length) renderPdfResults();
-  if (state.tashkeelLastResult) renderTashkeelComparison();
+  return (name || "كتاب_التشكيل").replace(/\.pdf$/i, "").replace(/[^\w\-\u0600-\u06FF ]+/g, "_").trim() || "كتاب";
 }
 
 function switchTab(tabName) {
@@ -87,13 +82,14 @@ function showPdfAlert(type, message) {
 
 async function handlePdfFile(file, password = "") {
   if (!file && !state.pdfBytes) return;
-  showPdfAlert("info", state.lang === "ar" ? "جاري فحص ملف PDF وتحليل الصفحات..." : "Analyzing PDF structure...");
+  showPdfAlert("info", "جاري فحص ملف PDF وتحليل الصفحات...");
 
   try {
     if (file) {
       state.fileName = file.name;
       state.pdfBytes = await file.arrayBuffer();
       state.results = [];
+      state.pdfDiacritizedApplied = false;
       state.searchablePdfBytes = null;
       $("resultsSection").classList.add("hidden");
     }
@@ -120,10 +116,6 @@ async function handlePdfFile(file, password = "") {
     $("passwordCard").classList.add("hidden");
     showPdfAlert(null, "");
     renderAnalysisCard();
-
-    if (analysis.detectedLanguage !== "unknown") {
-      $("ocrLang").value = analysis.detectedLanguage;
-    }
     $("analysisCard").classList.remove("hidden");
     $("settingsCard").classList.remove("hidden");
   } catch (err) {
@@ -135,15 +127,15 @@ function renderAnalysisCard() {
   const a = state.analysis;
   if (!a) return;
   const catMap = {
-    digital: ["catDigital", "pill-success"],
-    scanned: ["catScanned", "pill-info"],
-    mixed: ["catMixed", "pill-warn"],
-    empty: ["catEmpty", "pill-err"],
+    digital: ["نص رقمي جاهز للاستخراج المباشر", "pill-success"],
+    scanned: ["كتاب مصوّر (يحتاج تعرفاً ضوئياً)", "pill-info"],
+    mixed: ["كتاب مختلط (صفحات رقمية ومصوّرة)", "pill-warn"],
+    empty: ["لا يحتوي على نص أو صور قابلة للمعالجة", "pill-err"],
   };
-  const [catKey, cls] = catMap[a.category] || ["catMixed", "pill-info"];
+  const [label, cls] = catMap[a.category] || ["كتاب مختلط", "pill-info"];
 
   $("analysisBadges").innerHTML = `
-    <span class="pill ${cls}">${escapeHtml(tr(catKey))}</span>
+    <span class="pill ${cls}">${escapeHtml(label)}</span>
     <span class="pill pill-info">${escapeHtml(a.fileName)}</span>
   `;
   $("statPages").textContent = a.pageCount;
@@ -153,6 +145,16 @@ function renderAnalysisCard() {
   $("statBlank").textContent = a.blankPages;
 }
 
+function getPdfTashkeelOptions() {
+  return {
+    enabled: $("chkPdfAutoTashkeel").checked,
+    preserveExisting: $("chkPdfPreserveExisting").checked,
+    skipUncertain: $("chkPdfSkipUncertain").checked,
+    includeCaseEnding: $("chkPdfCaseEnding").checked,
+    confidenceThreshold: parseFloat($("rngPdfConfThreshold").value || "0.76"),
+  };
+}
+
 async function startConversion() {
   const a = state.analysis;
   if (!a || state.isRunning) return;
@@ -160,18 +162,21 @@ async function startConversion() {
   state.isRunning = true;
   state.cancelRequested = false;
   state.results = [];
+  state.pdfDiacritizedApplied = false;
   state.searchablePdfBytes = null;
+  state.tashkeelPageMap.clear();
+  state.tashkeelResultMap.clear();
 
   $("settingsCard").classList.add("hidden");
   $("resultsSection").classList.add("hidden");
   $("progressCard").classList.remove("hidden");
   $("btnStopJob").disabled = false;
 
-  const langChoice = $("ocrLang").value;
   const quality = $("ocrQuality").value;
   const preprocess = $("preprocessMode").value;
   const forceOcr = $("chkForceOcr").checked;
   const wantSearchablePdf = $("chkSearchablePdf").checked;
+  const tashkeelOpts = getPdfTashkeelOptions();
 
   const total = a.pageCount;
   let processed = 0;
@@ -182,8 +187,9 @@ async function startConversion() {
     $("progElapsed").textContent = formatElapsed(performance.now() - tStart);
   }, 500);
 
-  const updateProgress = (msg) => {
-    const pct = Math.min(100, Math.round((processed / Math.max(1, total)) * 100));
+  const updateProgress = (msg, customPct = null) => {
+    const pct =
+      customPct !== null ? customPct : Math.min(100, Math.round((processed / Math.max(1, total)) * 100));
     $("progressFill").style.width = `${pct}%`;
     $("progressStatus").textContent = `${pct}% — ${msg}`;
     $("progProcessed").textContent = `${processed} / ${total}`;
@@ -191,9 +197,10 @@ async function startConversion() {
     $("progErrors").textContent = errorsCount;
   };
 
-  updateProgress(state.lang === "ar" ? "جاري تهيئة المعالجة..." : "Initializing conversion...");
+  updateProgress("جاري تهيئة المعالجة...");
 
   try {
+    // 1) استخراج النص الرقمي والتعرف الضوئي (العربية فقط)
     for (const pInfo of a.pages) {
       if (state.cancelRequested) break;
 
@@ -206,7 +213,8 @@ async function startConversion() {
           status: "blank",
           method: "skipped_blank",
           text: "",
-          isRtl: false,
+          diacritizedText: "",
+          isRtl: true,
           confidence: 100,
           error: null,
           pdfBytes: null,
@@ -215,11 +223,12 @@ async function startConversion() {
         updateProgress(`الصفحة ${pno}: فارغة`);
       } else if (effectiveMethod === "digital_extract") {
         const res = getDigitalPageResult(pInfo);
+        res.diacritizedText = res.text;
         state.results.push(res);
         processed++;
-        updateProgress(`الصفحة ${pno}: استخراج نص رقمي مباشر`);
+        updateProgress(`الصفحة ${pno}: استخراج نصي مباشر`);
       } else {
-        updateProgress(`الصفحة ${pno}: تحسين الصورة وتشغيل OCR محلياً...`);
+        updateProgress(`الصفحة ${pno}: تحسين الصورة والتعرف الضوئي العربي...`);
         try {
           const { canvas, isBlank } = await renderPageToCanvas(a.pdfDoc, pno, quality, preprocess);
           if (isBlank) {
@@ -228,7 +237,8 @@ async function startConversion() {
               status: "blank",
               method: "skipped_blank",
               text: "",
-              isRtl: false,
+              diacritizedText: "",
+              isRtl: true,
               confidence: 100,
               error: null,
               pdfBytes: null,
@@ -237,20 +247,20 @@ async function startConversion() {
             const res = await ocrEngine.recognizeCanvas(
               canvas,
               pno,
-              langChoice,
+              "ara",
               wantSearchablePdf,
               (m) => {
                 if (m.status === "loading language traineddata") {
-                  updateProgress(`الصفحة ${pno}: تحميل بيانات لغة OCR للمتصفح (لمرة واحدة)...`);
+                  updateProgress(`الصفحة ${pno}: تحميل بيانات اللغة العربية للمتصفح (لمرة واحدة)...`);
                 } else if (m.status === "recognizing text" && typeof m.progress === "number") {
-                  updateProgress(`الصفحة ${pno}: التعرف على النص (${Math.round(m.progress * 100)}%)`);
+                  updateProgress(`الصفحة ${pno}: التعرف الضوئي على النص العربي (${Math.round(m.progress * 100)}%)`);
                 }
               }
             );
+            res.diacritizedText = res.text;
             if (res.status === "failed") errorsCount++;
             state.results.push(res);
           }
-          // Release canvas memory immediately
           canvas.width = 1;
           canvas.height = 1;
         } catch (err) {
@@ -260,7 +270,8 @@ async function startConversion() {
             status: "failed",
             method: "failed",
             text: "",
-            isRtl: false,
+            diacritizedText: "",
+            isRtl: true,
             confidence: 0,
             error: `فشلت معالجة الصفحة ${pno}: ${err?.message || err}`,
             pdfBytes: null,
@@ -271,8 +282,31 @@ async function startConversion() {
       }
     }
 
+    // 2) التشكيل الآلي التلقائي بعد الاستخراج (إذا اختاره المستخدم عند رفع الكتاب)
+    if (tashkeelOpts.enabled && !state.cancelRequested && state.results.length > 0) {
+      let diacDone = 0;
+      const textPages = state.results.filter((p) => p.text && p.text.trim());
+      if (textPages.length > 0) {
+        updateProgress("جاري تحميل نموذج التشكيل العربي داخل المتصفح...", 95);
+        for (const pg of textPages) {
+          if (state.cancelRequested) break;
+          diacDone++;
+          updateProgress(`جاري تشكيل الصفحة ${pg.pageNumber} (${diacDone} من ${textPages.length})...`, 96);
+          const dRes = await diacritizer.diacritize(pg.text, tashkeelOpts);
+          if (!dRes.error) {
+            pg.diacritizedText = dRes.diacritizedText;
+            pg.diacResult = dRes;
+            state.tashkeelPageMap.set(pg.pageNumber, dRes.diacritizedText);
+            state.tashkeelResultMap.set(pg.pageNumber, dRes);
+            state.pdfDiacritizedApplied = true;
+          }
+        }
+      }
+    }
+
+    // 3) تجميع ملف PDF القابل للبحث
     if (wantSearchablePdf && !state.cancelRequested && state.results.length > 0) {
-      updateProgress(state.lang === "ar" ? "جاري تجميع ملف PDF القابل للبحث..." : "Assembling Searchable PDF...");
+      updateProgress("جاري تجميع ملف PDF القابل للبحث...", 99);
       try {
         state.searchablePdfBytes = await buildMergedSearchablePdf(state.pdfBytes, state.results);
       } catch (err) {
@@ -282,10 +316,20 @@ async function startConversion() {
   } finally {
     clearInterval(timerId);
     state.isRunning = false;
+    state.previewView = state.pdfDiacritizedApplied ? "diacritized" : "original";
     $("progressCard").classList.add("hidden");
     renderPdfResults();
     $("resultsSection").classList.remove("hidden");
   }
+}
+
+function getDiacritizedPdfPages() {
+  return state.results.map((pg) => ({
+    ...pg,
+    text: state.tashkeelPageMap.has(pg.pageNumber)
+      ? state.tashkeelPageMap.get(pg.pageNumber)
+      : pg.diacritizedText || pg.text,
+  }));
 }
 
 function renderPdfResults() {
@@ -301,22 +345,17 @@ function renderPdfResults() {
   const banner = $("resultsBanner");
   if (state.cancelRequested) {
     banner.className = "alert alert-warn";
-    banner.textContent =
-      state.lang === "ar"
-        ? `تم إيقاف المعالجة بأمان بعد معالجة ${pages.length} من أصل ${state.analysis?.pageCount || pages.length} صفحة.`
-        : `Processing stopped safely after ${pages.length} page(s).`;
+    banner.textContent = `تم إيقاف المعالجة بأمان بعد معالجة ${pages.length} من أصل ${state.analysis?.pageCount || pages.length} صفحة.`;
   } else if (failed > 0 || review > 0) {
     banner.className = "alert alert-warn";
-    banner.textContent =
-      state.lang === "ar"
-        ? `اكتملت المعالجة: ${succeeded} ناجحة، ${review} تحتاج مراجعة، ${failed} فشلت.`
-        : `Finished: ${succeeded} succeeded, ${review} need review, ${failed} failed.`;
+    banner.textContent = `اكتملت المعالجة: ${succeeded} صفحة ناجحة، ${review} تحتاج مراجعة، ${failed} فشلت.${
+      state.pdfDiacritizedApplied ? " وتم تطبيق التشكيل الآلي مع حفظ النص الأصلي." : ""
+    }`;
   } else {
     banner.className = "alert alert-success";
-    banner.textContent =
-      state.lang === "ar"
-        ? "اكتمل التحويل بنجاح. يمكنك معاينة النص أو نقله لاستوديو التشكيل الآلي أو تنزيل الملفات."
-        : "Conversion completed successfully. Preview, diacritize, or download your files below.";
+    banner.textContent = state.pdfDiacritizedApplied
+      ? "اكتمل استخراج النص والتشكيل الآلي بنجاح. يمكنك المعاينة والمقارنة والتعديل وتنزيل النسخة المشكولة أو الأصلية أدناه."
+      : "اكتمل التحويل بنجاح. يمكنك معاينة النص أو فتحه في استوديو التشكيل الآلي أو تنزيل الملفات أدناه.";
   }
 
   $("resTotal").textContent = pages.length;
@@ -326,24 +365,45 @@ function renderPdfResults() {
   $("resConf").textContent = `${avgConf}%`;
 
   $("btnDlPdf").classList.toggle("hidden", !state.searchablePdfBytes);
+  $("pdfDiacDownloadsWrap").classList.toggle("hidden", !state.pdfDiacritizedApplied);
+  $("previewModeSwitch").classList.toggle("hidden", !state.pdfDiacritizedApplied);
+  updatePreviewModeButtons();
   renderPreviewList();
+}
+
+function updatePreviewModeButtons() {
+  const modes = [
+    ["btnViewDiac", "diacritized"],
+    ["btnViewOrig", "original"],
+    ["btnViewDiff", "diff"],
+  ];
+  for (const [id, m] of modes) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.className = state.previewView === m ? "btn btn-primary" : "btn btn-secondary";
+  }
 }
 
 function renderPreviewList() {
   const query = ($("previewSearch").value || "").trim().toLowerCase();
-  const filtered = state.results.filter((p) => !query || (p.text || "").toLowerCase().includes(query));
-  const box = $("previewBox");
+  const useDiac = state.pdfDiacritizedApplied && state.previewView === "diacritized";
+  const showDiff = state.pdfDiacritizedApplied && state.previewView === "diff";
 
+  const filtered = state.results.filter((p) => {
+    if (!query) return true;
+    const orig = (p.text || "").toLowerCase();
+    const diac = (state.tashkeelPageMap.get(p.pageNumber) || p.diacritizedText || "").toLowerCase();
+    return orig.includes(query) || diac.includes(query);
+  });
+
+  const box = $("previewBox");
   if (!filtered.length) {
-    box.innerHTML = `<p style="color:#556b5d;text-align:center;">${
-      state.lang === "ar" ? "لا توجد صفحات مطابقة للبحث." : "No matching pages."
-    }</p>`;
+    box.innerHTML = `<p style="color:#556b5d;text-align:center;">لا توجد صفحات مطابقة لنتيجة البحث.</p>`;
     return;
   }
 
   box.innerHTML = filtered
     .map((p) => {
-      const dir = p.isRtl ? "rtl" : "ltr";
       const badgeCls =
         p.status === "success"
           ? "pill-success"
@@ -352,19 +412,34 @@ function renderPreviewList() {
             : p.status === "failed"
               ? "pill-err"
               : "pill-info";
-      const body =
-        p.status === "failed"
-          ? `<p style="color:#991b1b;">${escapeHtml(p.error || "فشلت المعالجة")}</p>`
-          : p.status === "blank" || !p.text
-            ? `<p style="color:#77887f;">[${state.lang === "ar" ? "صفحة فارغة" : "Blank page"}]</p>`
-            : p.text
-                .split(/\n{2,}/)
-                .map((para) => `<p dir="${isRtlText(para) ? "rtl" : dir}">${escapeHtml(para).replace(/\n/g, "<br>")}</p>`)
-                .join("");
+      const methodLabel = METHOD_AR[p.method] || p.method;
+      const statusLabel = STATUS_AR[p.status] || p.status;
+      const diacText = state.tashkeelPageMap.get(p.pageNumber) || p.diacritizedText || p.text || "";
+
+      let body = "";
+      if (p.status === "failed") {
+        body = `<p style="color:#991b1b;">${escapeHtml(p.error || "فشلت معالجة هذه الصفحة")}</p>`;
+      } else if (p.status === "blank" || !p.text) {
+        body = `<p style="color:#77887f;">[صفحة فارغة]</p>`;
+      } else if (showDiff) {
+        body = buildComparisonHtml(p.text, diacText, "النص الأصلي", "النص المشكول");
+      } else {
+        const display = useDiac ? diacText : p.text;
+        body = display
+          .split(/\n{2,}/)
+          .map((para) => `<p dir="rtl">${escapeHtml(para).replace(/\n/g, "<br>")}</p>`)
+          .join("");
+      }
+
+      const diacBadge =
+        state.pdfDiacritizedApplied && p.diacResult
+          ? ` • ثقة التشكيل: ${p.diacResult.averageConfidence}%`
+          : "";
+
       return `
         <div class="preview-page-hdr">
-          <span>${tr("pageLabel") || (state.lang === "ar" ? "صفحة" : "Page")} ${p.pageNumber} • ${escapeHtml(p.method)} • ${p.confidence}%</span>
-          <span class="pill ${badgeCls}">${escapeHtml(p.status)}</span>
+          <span>صفحة ${p.pageNumber} • ${escapeHtml(methodLabel)} • الدقة ${p.confidence}%${diacBadge}</span>
+          <span class="pill ${badgeCls}">${escapeHtml(statusLabel)}</span>
         </div>
         ${body}
       `;
@@ -372,36 +447,52 @@ function renderPreviewList() {
     .join("");
 }
 
-/* ==================== Arabic Automatic Diacritization Studio ==================== */
+/* ==================== استوديو التشكيل الآلي والمراجعة اليدوية ==================== */
 
 function loadBookIntoTashkeelStudio() {
   if (!state.results.length) return;
   state.tashkeelPageMode = true;
-  state.tashkeelPageMap.clear();
   const firstTextPage = state.results.find((p) => p.text && p.text.trim()) || state.results[0];
   state.tashkeelSelectedPage = firstTextPage.pageNumber;
 
   const sel = $("tashkeelPageSelect");
-  sel.innerHTML = state.results
-    .map((p) => `<option value="${p.pageNumber}">${state.lang === "ar" ? "صفحة" : "Page"} ${p.pageNumber}</option>`)
-    .join("");
+  sel.innerHTML = state.results.map((p) => `<option value="${p.pageNumber}">صفحة ${p.pageNumber}</option>`).join("");
   sel.value = String(state.tashkeelSelectedPage);
   $("tashkeelPageBar").classList.remove("hidden");
 
-  $("tashkeelInput").value = firstTextPage.text || "";
-  state.tashkeelSourceOriginal = firstTextPage.text || "";
-  state.tashkeelLastResult = null;
-  $("tashkeelOutputArea").classList.add("hidden");
+  syncTashkeelPageSelection(state.tashkeelSelectedPage);
   switchTab("tashkeel");
 }
 
-function getTashkeelOptions() {
+function syncTashkeelPageSelection(pno) {
+  state.tashkeelSelectedPage = pno;
+  const pg = state.results.find((p) => p.pageNumber === pno);
+  if (!pg) return;
+
+  $("tashkeelInput").value = pg.text || "";
+  state.tashkeelSourceOriginal = pg.text || "";
+
+  const existingText = state.tashkeelPageMap.get(pno);
+  const existingRes = state.tashkeelResultMap.get(pno);
+  if (existingText && existingRes) {
+    state.tashkeelLastResult = existingRes;
+    state.tashkeelEditedText = existingText;
+    $("tashkeelEditor").value = existingText;
+    renderTashkeelComparison();
+    $("tashkeelOutputArea").classList.remove("hidden");
+  } else {
+    state.tashkeelLastResult = null;
+    $("tashkeelOutputArea").classList.add("hidden");
+  }
+}
+
+function getStudioTashkeelOptions() {
   return {
     enabled: $("chkEnableTashkeel").checked,
     preserveExisting: $("chkPreserveExisting").checked,
     skipUncertain: $("chkSkipUncertain").checked,
     includeCaseEnding: $("chkCaseEnding").checked,
-    confidenceThreshold: parseFloat($("rngConfThreshold").value || "0.72"),
+    confidenceThreshold: parseFloat($("rngConfThreshold").value || "0.76"),
   };
 }
 
@@ -409,12 +500,11 @@ async function runSingleTashkeel() {
   const inputText = $("tashkeelInput").value;
   if (!inputText.trim()) {
     $("tashkeelAlert").className = "alert alert-warn";
-    $("tashkeelAlert").textContent =
-      state.lang === "ar" ? "أدخل نصاً عربياً أولاً لتشكيله." : "Please enter Arabic text to diacritize.";
+    $("tashkeelAlert").textContent = "أدخل نصاً عربياً أولاً لتشكيله.";
     return;
   }
 
-  const opts = getTashkeelOptions();
+  const opts = getStudioTashkeelOptions();
   state.tashkeelSourceOriginal = inputText;
 
   if (!opts.enabled) {
@@ -438,10 +528,7 @@ async function runSingleTashkeel() {
   const btn = $("btnRunTashkeel");
   btn.disabled = true;
   $("tashkeelAlert").className = "alert alert-info";
-  $("tashkeelAlert").textContent =
-    state.lang === "ar"
-      ? "جاري تشغيل نموذج التشكيل CATT-EO (ONNX) محلياً داخل المتصفح..."
-      : "Running CATT-EO ONNX diacritizer locally inside your browser...";
+  $("tashkeelAlert").textContent = "جاري تشغيل محرك التشكيل العصبي محلياً داخل المتصفح...";
 
   const res = await diacritizer.diacritize(inputText, opts, (done, total, msg) => {
     $("tashkeelAlert").textContent = msg;
@@ -459,13 +546,17 @@ async function runSingleTashkeel() {
   state.tashkeelEditedText = res.diacritizedText;
   if (state.tashkeelPageMode) {
     state.tashkeelPageMap.set(state.tashkeelSelectedPage, res.diacritizedText);
+    state.tashkeelResultMap.set(state.tashkeelSelectedPage, res);
+    const pg = state.results.find((p) => p.pageNumber === state.tashkeelSelectedPage);
+    if (pg) {
+      pg.diacritizedText = res.diacritizedText;
+      pg.diacResult = res;
+      state.pdfDiacritizedApplied = true;
+    }
   }
 
   $("tashkeelAlert").className = "alert alert-success";
-  $("tashkeelAlert").textContent =
-    state.lang === "ar"
-      ? `اكتمل التشكيل خلال ${res.elapsedSec.toFixed(2)} ثانية (متوسط الثقة: ${res.averageConfidence}%). يمكنك مراجعة المقارنة وتعديل أي حركة يدوياً أدناه.`
-      : `Diacritized in ${res.elapsedSec.toFixed(2)}s (avg confidence: ${res.averageConfidence}%). Review & edit manually below.`;
+  $("tashkeelAlert").textContent = `اكتمل التشكيل خلال ${res.elapsedSec.toFixed(2)} ثانية (متوسط الثقة: ${res.averageConfidence}%). يمكنك مراجعة المقارنة وتعديل أي حركة يدوياً أدناه.`;
 
   $("tashkeelEditor").value = res.diacritizedText;
   renderTashkeelComparison();
@@ -474,7 +565,7 @@ async function runSingleTashkeel() {
 
 async function runWholeBookTashkeel() {
   if (!state.results.length) return;
-  const opts = getTashkeelOptions();
+  const opts = getStudioTashkeelOptions();
   const btn = $("btnTashkeelAllPages");
   btn.disabled = true;
   $("tashkeelAlert").className = "alert alert-info";
@@ -482,14 +573,15 @@ async function runWholeBookTashkeel() {
   let doneCount = 0;
   for (const pg of state.results) {
     doneCount++;
-    $("tashkeelAlert").textContent =
-      state.lang === "ar"
-        ? `جاري تشكيل صفحات الكتاب (${doneCount} / ${state.results.length})...`
-        : `Diacritizing book pages (${doneCount} / ${state.results.length})...`;
+    $("tashkeelAlert").textContent = `جاري تشكيل صفحات الكتاب (${doneCount} من ${state.results.length})...`;
     if (pg.text && pg.text.trim()) {
       const res = await diacritizer.diacritize(pg.text, opts);
       if (!res.error) {
+        pg.diacritizedText = res.diacritizedText;
+        pg.diacResult = res;
         state.tashkeelPageMap.set(pg.pageNumber, res.diacritizedText);
+        state.tashkeelResultMap.set(pg.pageNumber, res);
+        state.pdfDiacritizedApplied = true;
         if (pg.pageNumber === state.tashkeelSelectedPage) {
           state.tashkeelSourceOriginal = pg.text;
           state.tashkeelLastResult = res;
@@ -502,10 +594,7 @@ async function runWholeBookTashkeel() {
 
   btn.disabled = false;
   $("tashkeelAlert").className = "alert alert-success";
-  $("tashkeelAlert").textContent =
-    state.lang === "ar"
-      ? `تم تشكيل جميع صفحات الكتاب (${state.tashkeelPageMap.size} صفحة). يمكنك المعاينة والتعديل والتصدير.`
-      : `Diacritized ${state.tashkeelPageMap.size} pages cleanly. Review and export below.`;
+  $("tashkeelAlert").textContent = `تم تشكيل جميع صفحات الكتاب (${state.tashkeelPageMap.size} صفحة). يمكنك المعاينة والتعديل والتصدير.`;
   if (state.tashkeelLastResult) {
     renderTashkeelComparison();
     $("tashkeelOutputArea").classList.remove("hidden");
@@ -524,9 +613,7 @@ function renderTashkeelComparison() {
   if (res.uncertainWordsSample && res.uncertainWordsSample.length) {
     uncBox.classList.remove("hidden");
     uncBox.innerHTML =
-      `<strong>${
-        state.lang === "ar" ? "كلمات غير مؤكدة تم تخطيها:" : "Skipped uncertain words:"
-      }</strong> ` +
+      `<strong>كلمات غير مؤكدة تم تخطيها (تجنباً للتشكيل العشوائي):</strong> ` +
       res.uncertainWordsSample
         .map((u) => `<span class="pill pill-warn">${escapeHtml(u.word)} (${u.confidence}%)</span>`)
         .join(" ");
@@ -537,17 +624,14 @@ function renderTashkeelComparison() {
   $("tashkeelDiffBox").innerHTML = buildComparisonHtml(
     state.tashkeelSourceOriginal,
     state.tashkeelEditedText,
-    tr("diffOrigHeader"),
-    tr("diffDiacHeader")
+    "النص الأصلي (دون تغيير)",
+    "النص المشكول (الحركات المضافة مميّزة)"
   );
 }
 
 function buildDiacritizedExportPages() {
   if (state.tashkeelPageMode && state.results.length) {
-    return state.results.map((pg) => ({
-      ...pg,
-      text: state.tashkeelPageMap.has(pg.pageNumber) ? state.tashkeelPageMap.get(pg.pageNumber) : pg.text,
-    }));
+    return getDiacritizedPdfPages();
   }
   return [
     {
@@ -568,22 +652,22 @@ function insertHarakaAtCursor(mark) {
   state.tashkeelEditedText = ta.value;
   if (state.tashkeelPageMode) {
     state.tashkeelPageMap.set(state.tashkeelSelectedPage, ta.value);
+    const pg = state.results.find((p) => p.pageNumber === state.tashkeelSelectedPage);
+    if (pg) pg.diacritizedText = ta.value;
   }
   renderTashkeelComparison();
 }
 
-/* ==================== Event Wiring ==================== */
+/* ==================== ربط الأحداث ==================== */
 
 function init() {
-  $("langToggleBtn").addEventListener("click", () => {
-    state.lang = state.lang === "ar" ? "en" : "ar";
-    applyLocalization();
+  $("tabBtnPdf").addEventListener("click", () => {
+    switchTab("pdf");
+    if (state.results.length) renderPdfResults();
   });
-
-  $("tabBtnPdf").addEventListener("click", () => switchTab("pdf"));
   $("tabBtnTashkeel").addEventListener("click", () => switchTab("tashkeel"));
 
-  // Drag & drop PDF uploader
+  // رفع ملف PDF
   const dz = $("dropzone");
   const fileInput = $("pdfFileInput");
   dz.addEventListener("click", () => fileInput.click());
@@ -611,17 +695,25 @@ function init() {
     handlePdfFile(null, $("pdfPasswordInput").value);
   });
 
+  // خيار التشكيل التلقائي عند رفع PDF
+  $("chkPdfAutoTashkeel").addEventListener("change", (e) => {
+    $("pdfTashkeelSubOpts").classList.toggle("hidden", !e.target.checked);
+  });
+  $("rngPdfConfThreshold").addEventListener("input", (e) => {
+    $("pdfConfValueLabel").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+  });
+
   $("btnStartConversion").addEventListener("click", startConversion);
   $("btnStopJob").addEventListener("click", () => {
     state.cancelRequested = true;
     $("btnStopJob").disabled = true;
-    $("progressStatus").textContent =
-      state.lang === "ar" ? "جاري إيقاف المعالجة بأمان..." : "Stopping safely...";
+    $("progressStatus").textContent = "جاري إيقاف المعالجة بأمان...";
   });
 
   $("btnNewBook").addEventListener("click", () => {
     state.analysis = null;
     state.results = [];
+    state.pdfDiacritizedApplied = false;
     state.searchablePdfBytes = null;
     $("analysisCard").classList.add("hidden");
     $("settingsCard").classList.add("hidden");
@@ -629,18 +721,58 @@ function init() {
     $("pdfFileInput").value = "";
   });
 
+  // أزرار تبديل العرض في صفحة النتائج
+  $("btnViewDiac").addEventListener("click", () => {
+    state.previewView = "diacritized";
+    updatePreviewModeButtons();
+    renderPreviewList();
+  });
+  $("btnViewOrig").addEventListener("click", () => {
+    state.previewView = "original";
+    updatePreviewModeButtons();
+    renderPreviewList();
+  });
+  $("btnViewDiff").addEventListener("click", () => {
+    state.previewView = "diff";
+    updatePreviewModeButtons();
+    renderPreviewList();
+  });
+
   $("previewSearch").addEventListener("input", renderPreviewList);
 
   $("btnCopyPreview").addEventListener("click", async () => {
-    const full = state.results.map((p) => `--- ${p.pageNumber} ---\n${p.text || ""}`).join("\n\n").trim();
+    const useDiac = state.pdfDiacritizedApplied && state.previewView !== "original";
+    const full = state.results
+      .map((p) => {
+        const body = useDiac ? state.tashkeelPageMap.get(p.pageNumber) || p.diacritizedText || p.text : p.text;
+        return `--- صفحة ${p.pageNumber} ---\n${body || ""}`;
+      })
+      .join("\n\n")
+      .trim();
     if (!full) return;
     await navigator.clipboard.writeText(full);
     const btn = $("btnCopyPreview");
-    const orig = btn.innerHTML;
-    btn.textContent = tr("copiedBtn");
-    setTimeout(() => (btn.innerHTML = orig), 1800);
+    const orig = btn.textContent;
+    btn.textContent = "تم النسخ إلى الحافظة";
+    setTimeout(() => (btn.textContent = orig), 1800);
   });
 
+  // تنزيل النسخة المشكولة من نتائج PDF
+  $("btnResDiacDocx").addEventListener("click", () =>
+    exportDocx(getDiacritizedPdfPages(), `${baseStem(state.fileName)}_مشكول.docx`, {
+      includePageHeaders: $("chkPageHeaders").checked,
+      includePageBreaks: $("chkPageBreaks").checked,
+      title: `${baseStem(state.fileName)} (مشكول)`,
+    })
+  );
+  $("btnResDiacTxt").addEventListener("click", () =>
+    exportTxt(getDiacritizedPdfPages(), `${baseStem(state.fileName)}_مشكول.txt`, $("chkPageHeaders").checked)
+  );
+  $("btnResDiacPdf").addEventListener("click", () =>
+    openDiacritizedPrintPdf(getDiacritizedPdfPages(), baseStem(state.fileName))
+  );
+
+  // تنزيل النسخة الأصلية من نتائج PDF
   $("btnDlDocx").addEventListener("click", () =>
     exportDocx(state.results, `${baseStem(state.fileName)}.docx`, {
       includePageHeaders: $("chkPageHeaders").checked,
@@ -655,13 +787,13 @@ function init() {
     if (state.searchablePdfBytes) {
       triggerDownload(
         new Blob([state.searchablePdfBytes], { type: "application/pdf" }),
-        `${baseStem(state.fileName)}_searchable.pdf`
+        `${baseStem(state.fileName)}_قابل_للبحث.pdf`
       );
     }
   });
   $("btnSendToTashkeel").addEventListener("click", loadBookIntoTashkeelStudio);
 
-  // Diacritization studio events
+  // أحداث استوديو التشكيل المباشر
   $("rngConfThreshold").addEventListener("input", (e) => {
     $("confValueLabel").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
   });
@@ -672,25 +804,15 @@ function init() {
   });
   $("btnTashkeelAllPages").addEventListener("click", runWholeBookTashkeel);
   $("tashkeelPageSelect").addEventListener("change", (e) => {
-    const pno = parseInt(e.target.value, 10);
-    state.tashkeelSelectedPage = pno;
-    const pg = state.results.find((p) => p.pageNumber === pno);
-    if (pg) {
-      $("tashkeelInput").value = pg.text || "";
-      state.tashkeelSourceOriginal = pg.text || "";
-      const existing = state.tashkeelPageMap.get(pno);
-      if (existing) {
-        state.tashkeelEditedText = existing;
-        $("tashkeelEditor").value = existing;
-        if (state.tashkeelLastResult) renderTashkeelComparison();
-      }
-    }
+    syncTashkeelPageSelection(parseInt(e.target.value, 10));
   });
 
   $("tashkeelEditor").addEventListener("input", (e) => {
     state.tashkeelEditedText = e.target.value;
     if (state.tashkeelPageMode) {
       state.tashkeelPageMap.set(state.tashkeelSelectedPage, e.target.value);
+      const pg = state.results.find((p) => p.pageNumber === state.tashkeelSelectedPage);
+      if (pg) pg.diacritizedText = e.target.value;
     }
     if (state.tashkeelLastResult) renderTashkeelComparison();
   });
@@ -705,12 +827,12 @@ function init() {
     await navigator.clipboard.writeText(val);
     const btn = $("btnCopyDiac");
     const orig = btn.textContent;
-    btn.textContent = tr("copiedBtn");
+    btn.textContent = "تم النسخ إلى الحافظة";
     setTimeout(() => (btn.textContent = orig), 1800);
   });
 
   $("btnDlDiacDocx").addEventListener("click", () =>
-    exportDocx(buildDiacritizedExportPages(), `${baseStem(state.fileName || "tashkeel")}_diacritized.docx`, {
+    exportDocx(buildDiacritizedExportPages(), `${baseStem(state.fileName || "التشكيل")}_مشكول.docx`, {
       includePageHeaders: state.tashkeelPageMode,
       includePageBreaks: state.tashkeelPageMode,
       title: `${baseStem(state.fileName || "التشكيل")} (مشكول)`,
@@ -719,7 +841,7 @@ function init() {
   $("btnDlDiacTxt").addEventListener("click", () =>
     exportTxt(
       buildDiacritizedExportPages(),
-      `${baseStem(state.fileName || "tashkeel")}_diacritized.txt`,
+      `${baseStem(state.fileName || "التشكيل")}_مشكول.txt`,
       state.tashkeelPageMode
     )
   );
@@ -727,15 +849,13 @@ function init() {
     openDiacritizedPrintPdf(buildDiacritizedExportPages(), baseStem(state.fileName || "التشكيل"))
   );
 
-  // Sample classical Arabic text quick-fill for instant community testing
+  // نص فصيح عربي خالص للتجربة السريعة
   $("btnSampleArabic").addEventListener("click", () => {
     $("tashkeelInput").value =
       "الحمد لله رب العالمين، والصلاة والسلام على رسوله الأمين. " +
-      "كتب الطالب الدرس في الدفتر الجديد صباحا، وعلمت أن العلم يرفع بيوتا لا عماد لها. " +
-      "يدعم موقع التشكيل النص العربي مع English 2026 دون تعديل الحروف الأصلية.";
+      "إن العلم نور والجهل ظلام، وعلمت أن العلم يرفع بيوتا لا عماد لها. " +
+      "كتب الطالب الدرس في الدفتر الجديد صباحا، ثم عاد إلى البيت مسرورا عام ٢٠٢٦.";
   });
-
-  applyLocalization();
 }
 
 document.addEventListener("DOMContentLoaded", init);

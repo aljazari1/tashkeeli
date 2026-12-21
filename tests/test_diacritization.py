@@ -171,6 +171,39 @@ def test_fault_isolation_when_model_directory_is_missing(tmp_path: Path):
     assert res.diacritized_text == orig
 
 
+def test_arabic_orthographic_and_grammar_guards():
+    """Verify real-book Arabic linguistic fixes: no double tanwin, no definite-al tanwin, kasra on إ."""
+    diac = ArabicDiacritizer()
+    cfg = DiacritizationConfig(enabled=True, preserve_existing=True, skip_uncertain=True)
+
+    # 1. No double Fathatan on words ending with existing اً (e.g. أذناباً)
+    r_tanwin = diac.diacritize("وترك بعد ذلك أذناباً لا رؤوسا وأجاداً لا نفوساً.", cfg)
+    assert "ًاً" not in r_tanwin.diacritized_text
+    assert strip_arabic_diacritics(r_tanwin.diacritized_text) == strip_arabic_diacritics(
+        "وترك بعد ذلك أذناباً لا رؤوسا وأجاداً لا نفوساً."
+    )
+
+    # 2. OCR-misread definite article آلـ (آلكتاب، وبآلصلاة) must never take Tanwin
+    r_aal = diac.diacritize("أما بعد فإن هذا آلكتاب نافع وبآلصلاة يطمئن القلب.", cfg)
+    assert "آلْكِتَابٌ" not in r_aal.diacritized_text
+    assert "وَبِآلصَّلَاةٍ" not in r_aal.diacritized_text
+    assert "إِنَّ" in r_aal.diacritized_text or "فَإِنَّ" in r_aal.diacritized_text
+
+    # 3. Hamza-below-Alef (إ) receives kasra inside vocalized words (إِلَى، إِنَّ)
+    r_hamza = diac.diacritize(
+        "إن العلم نور وذهب الطالب إلى المدرسة.",
+        DiacritizationConfig(enabled=True, skip_uncertain=False),
+    )
+    assert "إِنَّ" in r_hamza.diacritized_text
+    assert "إِلَى" in r_hamza.diacritized_text
+
+    # 4. Line-wrapped Arabic sentences keep cross-line grammatical context (i'rab)
+    wrapped = "علمت أن\nالعلم يرفع بيوتا لا عماد لها.\nوتشكيل النصوص العربية آليا بدقة عالية."
+    r_wrap = diac.diacritize(wrapped, DiacritizationConfig(enabled=True, skip_uncertain=False))
+    assert "الْعِلْمَ" in r_wrap.diacritized_text
+    assert "آلِيًّا" in r_wrap.diacritized_text or "آلِيًا" in r_wrap.diacritized_text
+
+
 def test_export_diacritized_text_to_docx_txt_and_pdf(tmp_path: Path):
     diac = ArabicDiacritizer()
     sample = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ.\n\nكتب الطالب الدرس الجديد في المكتبة العامة عام 2026."

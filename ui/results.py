@@ -158,12 +158,8 @@ def render_results(report: ConversionReport, ui_lang: str) -> None:
     st.markdown("")
     tab_original, tab_tashkeel = st.tabs(
         [
-            f":material/menu_book: {t('preview_title', ui_lang)}",
-            (
-                ":material/auto_fix_high: Arabic Diacritization (التشكيل الآلي)"
-                if ui_lang == "ar"
-                else ":material/auto_fix_high: Arabic Diacritization"
-            ),
+            f":material/menu_book: {t('preview_title', 'ar')}",
+            ":material/auto_fix_high: التشكيل الآلي والمراجعة اليدوية",
         ]
     )
 
