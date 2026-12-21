@@ -1,4 +1,4 @@
-/* Client-Side Exporters: Native OOXML RTL Word (.docx), UTF-8 TXT, Searchable PDF (pdf-lib), & Diacritized Print PDF */
+/* مُصدِّرات الملفات: مستند وورد (DOCX) وملف نصي (TXT) وPDF قابل للبحث وPDF مُشَكَّل */
 
 import { escapeHtml, isRtlText } from "./arabic_utils.js";
 
@@ -15,9 +15,6 @@ export function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-/**
- * Export pages array ([{ pageNumber, text, status, error }]) to clean UTF-8 .txt
- */
 export function exportTxt(pages, filename, includePageHeaders = true) {
   const chunks = pages.map((pg) => {
     const parts = [];
@@ -25,7 +22,7 @@ export function exportTxt(pages, filename, includePageHeaders = true) {
       parts.push(`==================== صفحة ${pg.pageNumber} ====================`);
     }
     if (pg.status === "failed") {
-      parts.push(`[تنبيه: فشلت معالجة الصفحة ${pg.pageNumber} — ${pg.error || "خطأ غير معروف"}]`);
+      parts.push(`[تعذّرت قراءة الصفحة ${pg.pageNumber} — ${pg.error || "خطأ غير معروف"}]`);
     } else if (pg.status === "blank" || !pg.text?.trim()) {
       parts.push(`[صفحة فارغة — الصفحة ${pg.pageNumber}]`);
     } else {
@@ -38,13 +35,10 @@ export function exportTxt(pages, filename, includePageHeaders = true) {
   triggerDownload(blob, filename);
 }
 
-/**
- * Export pages to a genuine Word (.docx) document with native OOXML RTL (<w:bidi/> & <w:rtl/>).
- */
 export async function exportDocx(pages, filename, options = {}) {
-  const { includePageHeaders = true, includePageBreaks = true, title = "التشكيل" } = options;
+  const { includePageHeaders = true, includePageBreaks = true, title = "تشكيلي" } = options;
   const docxLib = window.docx;
-  if (!docxLib) throw new Error("docx library failed to load.");
+  if (!docxLib) throw new Error("تعذّر تجهيز أداة تصدير وورد.");
 
   const { Document, Packer, Paragraph, TextRun, AlignmentType, PageBreak } = docxLib;
   const children = [];
@@ -80,7 +74,7 @@ export async function exportDocx(pages, filename, options = {}) {
           bidirectional: true,
           children: [
             new TextRun({
-              text: `[تنبيه: فشلت معالجة الصفحة ${pg.pageNumber} — ${pg.error || "خطأ"}]`,
+              text: `[تعذّرت قراءة الصفحة ${pg.pageNumber} — ${pg.error || "خطأ"}]`,
               bold: true,
               color: "991B1B",
               rightToLeft: true,
@@ -150,9 +144,9 @@ export async function exportDocx(pages, filename, options = {}) {
   });
 
   const doc = new Document({
-    creator: "التشكيل (Al-Tashkeel)",
+    creator: "تشكيلي",
     title,
-    description: "Generated 100% locally inside your browser by التشكيل.",
+    description: "أُنشئ بواسطة تشكيلي.",
     sections: [{ children }],
   });
 
@@ -160,18 +154,15 @@ export async function exportDocx(pages, filename, options = {}) {
   triggerDownload(blob, filename);
 }
 
-/**
- * Merge original digital PDF pages + Tesseract.js searchable PDF pages into ONE Searchable PDF using pdf-lib.
- */
 export async function buildMergedSearchablePdf(originalPdfBytes, pageResults) {
   const PDFLib = window.PDFLib;
-  if (!PDFLib) throw new Error("pdf-lib failed to load.");
+  if (!PDFLib) throw new Error("تعذّر تجهيز أداة PDF.");
 
   const { PDFDocument } = PDFLib;
   const srcDoc = await PDFDocument.load(originalPdfBytes, { ignoreEncryption: true });
   const outDoc = await PDFDocument.create();
-  outDoc.setProducer("التشكيل (Al-Tashkeel)");
-  outDoc.setCreator("التشكيل");
+  outDoc.setProducer("تشكيلي");
+  outDoc.setCreator("تشكيلي");
 
   for (const res of pageResults) {
     if (res.pdfBytes && res.pdfBytes.length > 0) {
@@ -180,9 +171,7 @@ export async function buildMergedSearchablePdf(originalPdfBytes, pageResults) {
         const copied = await outDoc.copyPages(ocrPageDoc, [0]);
         outDoc.addPage(copied[0]);
         continue;
-      } catch (_) {
-        // Fall through to preserve original page safely
-      }
+      } catch (_) {}
     }
     const idx = res.pageNumber - 1;
     if (idx >= 0 && idx < srcDoc.getPageCount()) {
@@ -194,14 +183,10 @@ export async function buildMergedSearchablePdf(originalPdfBytes, pageResults) {
   return await outDoc.save();
 }
 
-/**
- * Open a clean, print-ready, browser-HarfBuzz-shaped RTL Arabic document for saving Diacritized PDF.
- * Uses the browser's native HarfBuzz + vector PDF printer so every haraka is 100% crisp & selectable.
- */
-export function openDiacritizedPrintPdf(pages, title = "التشكيل") {
+export function openDiacritizedPrintPdf(pages, title = "تشكيلي") {
   const win = window.open("", "_blank");
   if (!win) {
-    alert("يرجى السماح بالنوافذ المنبثقة لحفظ ملف PDF المشكول. / Please allow pop-ups to save the diacritized PDF.");
+    alert("يرجى السماح بالنوافذ المنبثقة لحفظ ملف PDF المُشَكَّل.");
     return;
   }
 
@@ -226,7 +211,7 @@ export function openDiacritizedPrintPdf(pages, title = "التشكيل") {
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(title)} — مشكول</title>
+  <title>${escapeHtml(title)} — مُشَكَّل</title>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
   <style>
     @page { size: A4; margin: 18mm; }
@@ -243,7 +228,7 @@ export function openDiacritizedPrintPdf(pages, title = "التشكيل") {
 </head>
 <body>
   <div class="toolbar">
-    <span>التشكيل — جاهز للحفظ بصيغة PDF (اختر "Save as PDF" من نافذة الطباعة)</span>
+    <span>تشكيلي — جاهز للحفظ بصيغة PDF</span>
     <button onclick="window.print()">حفظ / طباعة PDF</button>
   </div>
   ${bodyHtml}

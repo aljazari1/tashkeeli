@@ -262,7 +262,10 @@ class OCREngine:
             for lnum in sorted(lines_map.keys()):
                 # Sort words in Tesseract's logical reading order (word_num)
                 words = sorted(lines_map[lnum], key=lambda item: item[0])
-                line_str = " ".join(w[1] for w in words).strip()
+                from modules.arabic_lexicon import correct_ocr_arabic_word, postprocess_ocr_arabic_text
+
+                corrected_words = [correct_ocr_arabic_word(w[1], w[2]) for w in words]
+                line_str = " ".join(corrected_words).strip()
                 if not line_str:
                     continue
                 rendered_lines.append(line_str)
@@ -276,7 +279,7 @@ class OCREngine:
             if not rendered_lines:
                 continue
 
-            raw_par_text = "\n".join(rendered_lines)
+            raw_par_text = postprocess_ocr_arabic_text("\n".join(rendered_lines))
             cleaned = clean_extracted_text(raw_par_text)
             if not cleaned:
                 continue

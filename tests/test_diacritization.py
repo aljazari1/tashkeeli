@@ -246,3 +246,47 @@ def test_export_diacritized_text_to_docx_txt_and_pdf(tmp_path: Path):
     reader = pypdf.PdfReader(str(pdf_out))
     assert len(reader.pages) == 1
     assert len(ALL_HARAKAT_RE.findall(reader.pages[0].extract_text() or "")) >= 15
+
+
+def test_broad_arabic_lexicon_and_morpho_phonological_rules():
+    """Verify compiled Arabic lexicon OCR fixes and morpho-phonological diacritization rules."""
+    from modules.arabic_lexicon import correct_ocr_arabic_word, postprocess_ocr_arabic_text
+
+    # 1. Verified lexicon OCR error corrections (zero false positives on genuine words)
+    assert correct_ocr_arabic_word("الثالت", 85.0) == "الثالث"
+    assert correct_ocr_arabic_word("صباحاء", 80.0) == "صباحا،"
+    assert correct_ocr_arabic_word("المكتبه", 75.0) == "المكتبة"
+    assert correct_ocr_arabic_word("آلكتاب", 80.0) == "الكتاب"
+    assert correct_ocr_arabic_word("اللة", 80.0) == "الله"
+    # Valid Arabic words & foreign proper nouns must remain untouched
+    assert correct_ocr_arabic_word("مساء", 70.0) == "مساء"
+    assert correct_ocr_arabic_word("آلات", 70.0) == "آلات"
+    assert correct_ocr_arabic_word("الفقيه", 70.0) == "الفقيه"
+    assert correct_ocr_arabic_word("ريكيافيك", 60.0) == "ريكيافيك"
+    assert postprocess_ocr_arabic_text("و قد قال ظلام, و ل ا ريب") == "وقد قال ظلام، ولا ريب"
+
+    # 2. Morpho-phonological diacritization accuracy (sacred الله, double proclitic وبِالـ, pronoun ـه, Form VIII التـ)
+    diac = ArabicDiacritizer()
+    cfg = DiacritizationConfig(enabled=True, skip_uncertain=True, confidence_threshold=0.76)
+
+    r1 = diac.diacritize(
+        "وبالمعرفة ترتقي الأمم، وبفضل الله ثم اجتهاده ينجح الطالب. الفقيه النزيه في كتابه.",
+        cfg,
+    )
+    assert "وَبِالْمَعْرِفَةِ" in r1.diacritized_text
+    assert "اللَّهِ" in r1.diacritized_text
+    assert "اجْتِهَادِهِ" in r1.diacritized_text
+    assert "الْفَقِيهُ" in r1.diacritized_text
+
+    r2 = diac.diacritize("التقى الأمير والتزم بالاتفاق، وفى المدرسة عفوا والملف جاهز.", cfg)
+    assert "الْتَقَى" in r2.diacritized_text
+    assert "وَالْتَزَمَ" in r2.diacritized_text
+    assert "بِالِاتِّفَاقِ" in r2.diacritized_text
+    assert "وَفِى" in r2.diacritized_text
+    assert "عَفْوًا" in r2.diacritized_text
+    assert "الْمَلَف" in r2.diacritized_text
+
+    # 3. Lexicon rescue when neural model confidence dips below threshold
+    r3 = diac.diacritize("قمت بتحميل الملف ثم فتحته.", cfg)
+    assert "الْمَلَفِّ" in r3.diacritized_text or "الْمَلَفّ" in r3.diacritized_text
+

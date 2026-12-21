@@ -1,4 +1,4 @@
-"""Cartoon dinosaur mascot loader and refined prehistoric decorative elements for التشكيل."""
+"""Cartoon dinosaur mascot loader and refined prehistoric decorative elements for تشكيلي."""
 
 from __future__ import annotations
 

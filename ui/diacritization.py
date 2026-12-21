@@ -89,45 +89,14 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
 
     store = _get_store(report.job_id)
 
-    cpu_svg = svg_icon("cpu", size=18, color="#133e29")
-    note_text = (
-        "التشكيل الآلي ميزة اختيارية مستقلة تعمل على النص المستخرج فقط مع الاحتفاظ بنسخة كاملة من النص الأصلي. "
-        "لا يدّعي النظام صحة التشكيل بنسبة 100%، خاصة في الأسماء النادرة أو الأبيات الشعرية؛ يمكنك مراجعة المقارنة وتعديل أي حركة يدوياً قبل التصدير."
-        if is_ar
-        else "Automatic diacritization is an optional post-OCR step that never alters your original extracted text. "
-        "No neural diacritizer guarantees 100% accuracy on rare names or ambiguous contexts—review the side-by-side diff and edit manually before exporting."
-    )
-    st.markdown(
-        compact_html(
-            f"""
-            <div class="btt-card">
-              <div class="btt-section-title">{cpu_svg}<span>{"المحرك المحلي للتشكيل الآلي" if is_ar else "Local Offline Neural Diacritizer"}</span></div>
-              <span class="btt-pill btt-pill-success">{env.engine_name}</span>
-              <span class="btt-pill btt-pill-info">{env.license_name}</span>
-              <span class="btt-pill btt-pill-warn">{"محلي 100% بدون إنترنت" if is_ar else "100% Offline • Zero API"}</span>
-              <p style="margin:0.55rem 0 0 0; font-size:0.9rem; color:#365242;">{note_text}</p>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
-
     mode_choice = st.radio(
         "إعداد التشكيل الآلي",
         options=["off", "on"],
         index=0 if store["mode"] == "off" else 1,
         format_func=lambda k: (
-            (
-                "إبقاء النص دون تشكيل (النص الأصلي كما هو)"
-                if k == "off"
-                else "تفعيل تشكيل النص العربي آلياً (مع إمكانية المراجعة والتعديل)"
-            )
-            if is_ar
-            else (
-                "Keep text without diacritization (original text)"
-                if k == "off"
-                else "Enable Arabic automatic diacritization (with review & manual editing)"
-            )
+            "إبقاء النص دون تشكيل"
+            if k == "off"
+            else "تفعيل تشكيل النص العربي آليًّا"
         ),
         horizontal=True,
         key=f"diac_mode_{report.job_id}",
@@ -135,11 +104,6 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
     store["mode"] = mode_choice
 
     if mode_choice == "off":
-        st.info(
-            "النص الأصلي محفوظ بالكامل دون أي تشكيل. فعّل الخيار أعلاه في أي وقت لتشغيل التشكيل الآلي على النص المستخرج."
-            if is_ar
-            else "Original text is kept untouched without diacritics. Enable the option above anytime to run automatic Arabic diacritization."
-        )
         return
 
     c1, c2 = st.columns(2)
@@ -302,8 +266,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
         st.markdown(
             section_heading_html(
                 "compare",
-                f"{'مقارنة النص الأصلي بالنص المشكول' if is_ar else 'Original vs. Diacritized Comparison'} — "
-                f"{'صفحة' if is_ar else 'Page'} {selected_pno}",
+                f"مقارنة النص الأصلي بالنص المُشَكَّل — صفحة {selected_pno}",
             ),
             unsafe_allow_html=True,
         )
@@ -313,15 +276,15 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
         )
 
         st.markdown(
-            section_heading_html("edit", "تعديل الحركات يدوياً" if is_ar else "Manual Diacritics Editor"),
+            section_heading_html("edit", "تعديل الحركات يدويًّا"),
             unsafe_allow_html=True,
         )
         st.markdown(
             '<div class="btt-harakat-bar" dir="rtl">'
             "<strong>مرجع الحركات للنسخ السريع:</strong> "
-            "فتحة <code>َ</code> &nbsp;|&nbsp; ضمة <code>ُ</code> &nbsp;|&nbsp; كسرة <code>ِ</code> &nbsp;|&nbsp; "
-            "سكون <code>ْ</code> &nbsp;|&nbsp; شدة <code>ّ</code> &nbsp;|&nbsp; تنوين فتح <code>ً</code> &nbsp;|&nbsp; "
-            "تنوين ضم <code>ٌ</code> &nbsp;|&nbsp; تنوين كسر <code>ٍ</code>"
+            "فَتْحَة <code>َ</code> &nbsp;|&nbsp; ضَمَّة <code>ُ</code> &nbsp;|&nbsp; كَسْرَة <code>ِ</code> &nbsp;|&nbsp; "
+            "سُكُون <code>ْ</code> &nbsp;|&nbsp; شَدَّة <code>ّ</code> &nbsp;|&nbsp; تَنْوِين فَتْح <code>ً</code> &nbsp;|&nbsp; "
+            "تَنْوِين ضَمّ <code>ٌ</code> &nbsp;|&nbsp; تَنْوِين كَسْر <code>ٍ</code>"
             "</div>",
             unsafe_allow_html=True,
         )
@@ -339,18 +302,18 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
 
         eb1, eb2, eb3 = st.columns(3)
         if eb1.button(
-            "حفظ التعديل اليدوي" if is_ar else "Save Manual Edit",
+            "حفظ التعديل اليدوي",
             icon=":material/save:",
             use_container_width=True,
             key=f"save_ed_{report.job_id}_{selected_pno}",
         ):
             store["edited_texts"][selected_pno] = edited_val
             store["export_paths"] = {}
-            st.success("تم حفظ تعديلاتك اليدوية لهذه الصفحة." if is_ar else "Manual edits saved for this page.")
+            st.success("حُفِظَت تعديلاتك اليدوية لهذه الصفحة.")
             st.rerun()
 
         if eb2.button(
-            "استعادة التشكيل الآلي" if is_ar else "Reset to Auto-Diacritized",
+            "استعادة التشكيل الآلي",
             icon=":material/refresh:",
             use_container_width=True,
             key=f"rst_auto_{report.job_id}_{selected_pno}",
@@ -361,7 +324,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
             st.rerun()
 
         if eb3.button(
-            "العودة للنص الأصلي" if is_ar else "Revert Page to Original",
+            "العودة للنص الأصلي",
             icon=":material/undo:",
             use_container_width=True,
             key=f"rst_orig_{report.job_id}_{selected_pno}",
@@ -376,23 +339,17 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
         st.markdown(
             section_heading_html(
                 "download",
-                "تصدير النسخة المشكولة (DOCX / TXT / PDF)"
-                if is_ar
-                else "Export Diacritized Book (DOCX / TXT / PDF)",
+                "تصدير النسخة المُشَكَّلَة (DOCX / TXT / PDF)",
             ),
             unsafe_allow_html=True,
         )
         diac_count = len(store["edited_texts"])
         st.caption(
-            f"الصفحات المشكولة/المعدّلة حالياً: **{diac_count}** من أصل **{len(report.pages)}** (بقية الصفحات تُدرج بنصها الأصلي دون فقدان الترتيب)."
-            if is_ar
-            else f"Diacritized/edited pages: **{diac_count}** of **{len(report.pages)}** (other pages stay in original text in exact order)."
+            f"الصفحات المُشَكَّلَة/المعدّلة حاليًّا: **{diac_count}** من أصل **{len(report.pages)}**."
         )
 
         if st.button(
-            "تجهيز ملفات النسخة المشكولة (DOCX + TXT + PDF)"
-            if is_ar
-            else "Generate Diacritized Exports (DOCX + TXT + PDF)",
+            "تجهيز ملفات النسخة المُشَكَّلَة (DOCX + TXT + PDF)",
             icon=":material/download:",
             type="primary",
             use_container_width=True,
@@ -406,40 +363,40 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
             exp_paths: Dict[str, str] = {}
             exp_errs: Dict[str, str] = {}
 
-            with st.spinner("جاري تصدير الملفات المشكولة... / Generating diacritized DOCX, TXT, and PDF..."):
+            with st.spinner("جارٍ تصدير الملفات المُشَكَّلَة..."):
                 try:
                     d_docx = export_to_docx(
                         diac_pages,
                         out_dir / f"{stem}_diacritized.docx",
-                        book_title=f"{stem} (Diacritized)",
+                        book_title=f"{stem} (مُشَكَّل)",
                         include_page_breaks=True,
                         include_page_headers=True,
                     )
                     exp_paths["docx"] = str(d_docx)
                 except Exception as exc:
-                    exp_errs["docx"] = f"فشل تصدير Word المشكول: {exc}"
+                    exp_errs["docx"] = f"تعذّر تصدير ملف وورد المُشَكَّل: {exc}"
 
                 try:
                     d_txt = export_to_txt(
                         diac_pages,
                         out_dir / f"{stem}_diacritized.txt",
-                        book_title=f"{stem} (Diacritized)",
+                        book_title=f"{stem} (مُشَكَّل)",
                         include_page_headers=True,
                     )
                     exp_paths["txt"] = str(d_txt)
                 except Exception as exc:
-                    exp_errs["txt"] = f"فشل تصدير TXT المشكول: {exc}"
+                    exp_errs["txt"] = f"تعذّر تصدير الملف النصي المُشَكَّل: {exc}"
 
                 try:
                     d_pdf = export_diacritized_pdf(
                         diac_pages,
                         out_dir / f"{stem}_diacritized.pdf",
-                        book_title=f"{stem} (Diacritized)",
+                        book_title=f"{stem} (مُشَكَّل)",
                         include_page_headers=True,
                     )
                     exp_paths["pdf"] = str(d_pdf)
                 except Exception as exc:
-                    exp_errs["pdf"] = f"فشل تصدير PDF المشكول: {exc}"
+                    exp_errs["pdf"] = f"تعذّر تصدير ملف PDF المُشَكَّل: {exc}"
 
             store["export_paths"] = exp_paths
             store["export_errors"] = exp_errs
@@ -452,7 +409,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
                 if "docx" in exp_paths and Path(exp_paths["docx"]).is_file():
                     p = Path(exp_paths["docx"])
                     st.download_button(
-                        "Word المشكول (DOCX)" if is_ar else "Diacritized Word (DOCX)",
+                        "وورد المُشَكَّل (DOCX)",
                         data=p.read_bytes(),
                         file_name=p.name,
                         mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -466,7 +423,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
                 if "txt" in exp_paths and Path(exp_paths["txt"]).is_file():
                     p = Path(exp_paths["txt"])
                     st.download_button(
-                        "TXT المشكول (UTF-8)" if is_ar else "Diacritized TXT (UTF-8)",
+                        "نص المُشَكَّل (TXT)",
                         data=p.read_bytes(),
                         file_name=p.name,
                         mime="text/plain; charset=utf-8",
@@ -480,7 +437,7 @@ def render_arabic_diacritization_studio(report: ConversionReport, ui_lang: str) 
                 if "pdf" in exp_paths and Path(exp_paths["pdf"]).is_file():
                     p = Path(exp_paths["pdf"])
                     st.download_button(
-                        "PDF المشكول" if is_ar else "Diacritized PDF",
+                        "PDF المُشَكَّل",
                         data=p.read_bytes(),
                         file_name=p.name,
                         mime="application/pdf",

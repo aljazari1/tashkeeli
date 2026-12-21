@@ -1,4 +1,4 @@
-# BookToText — Stable, Open-Source Dependencies (Python 3.11+)
+# تشكيلي (Tashkeeli) — Stable Open-Source Dependencies (Python 3.11+)
 PyMuPDF==2.3
 pytesseract==0.3.13
 ocrmypdf==17.15.1
@@ -6,6 +6,8 @@ opencv-python-headless==5.1.0.95
 Pillow==13.0.0
 python-docx==1.2.0
 pypdf==7.4.2
+fpdf2==2.9.0
+uharfbuzz==0.57.0
 onnxruntime==1.32.0
 streamlit==1.68.0
 pytest==9.2.0

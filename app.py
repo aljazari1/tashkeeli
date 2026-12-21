@@ -1,4 +1,4 @@
-"""التشكيل — Offline Arabic/English Book OCR & Automatic Diacritization App."""
+"""تشكيلي — تطبيق تشكيل الكتب والنصوص العربية محلياً."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ui.icons import section_heading_html, svg_icon
 from ui.results import render_results
 
 st.set_page_config(
-    page_title=f"{config.APP_NAME} — {config.APP_TAGLINE}",
+    page_title=f"{config.APP_NAME} — تشكيل الكتب والنصوص العربية",
     page_icon=str(FAVICON_PNG_PATH) if FAVICON_PNG_PATH.is_file() else None,
     layout="wide",
     initial_sidebar_state="expanded",
@@ -49,7 +49,7 @@ def _inject_styles(ui_lang: str) -> None:
 
 
 def _render_sidebar(ui_lang: str) -> str:
-    """Render pure-Arabic sidebar with mascot avatar, engine health, and privacy controls."""
+    """Render clean Arabic sidebar with mascot avatar and file management controls."""
     with st.sidebar:
         mascot_uri = get_mascot_data_uri()
         avatar_html = (
@@ -73,23 +73,22 @@ def _render_sidebar(ui_lang: str) -> str:
 
         if env.installed:
             st.markdown(
-                f'<div class="btt-status-row">{ok_svg}<span>محرك التعرف الضوئي Tesseract {env.version}</span></div>'
-                f'<div class="btt-status-row">{ok_svg if env.has_arabic else err_svg}<span>حزمة اللغة العربية (ara)</span></div>',
+                f'<div class="btt-status-row">{ok_svg if env.has_arabic else err_svg}<span>قراءة الصفحات المصوّرة العربية: {"جاهز" if env.has_arabic else "ناقص"}</span></div>',
                 unsafe_allow_html=True,
             )
         else:
-            st.error("محرك التعرف الضوئي غير مثبت على الجهاز")
+            st.error("أداة قراءة الصفحات المصوّرة غير مثبّتة على الجهاز")
 
         diac_env = check_diacritizer_environment()
         if diac_env.available:
             st.markdown(
                 f'<div class="btt-status-row">{ok_svg}'
-                f'<span>محرك التشكيل العصبي المحلي ({diac_env.model_size_mb} م.ب)</span></div>',
+                f'<span>التشكيل الآلي العربي: جاهز</span></div>',
                 unsafe_allow_html=True,
             )
         else:
             st.markdown(
-                f'<div class="btt-status-row">{err_svg}<span>محرك التشكيل الآلي: النموذج غير متوفر</span></div>',
+                f'<div class="btt-status-row">{err_svg}<span>التشكيل الآلي: ملف البيانات غير متوفر</span></div>',
                 unsafe_allow_html=True,
             )
 
@@ -100,7 +99,6 @@ def _render_sidebar(ui_lang: str) -> str:
 
         st.divider()
         st.markdown(section_heading_html("shield", t("sidebar_privacy", "ar")), unsafe_allow_html=True)
-        st.caption(t("privacy_note", "ar"))
 
         fm = FileManager()
         if st.button(

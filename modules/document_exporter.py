@@ -234,7 +234,7 @@ def _add_block_to_docx(doc: Document, block: TextBlock) -> None:
 def export_to_docx(
     pages: List[PageResult],
     output_path: Path | str,
-    book_title: str = "BookToText Document",
+    book_title: str = "تشكيلي",
     include_page_breaks: bool = True,
     include_page_headers: bool = True,
 ) -> Path:
@@ -245,7 +245,7 @@ def export_to_docx(
     doc = Document()
     doc.core_properties.title = book_title
     doc.core_properties.author = config.APP_NAME
-    doc.core_properties.comments = "Generated offline by BookToText (Open-Source Local OCR)."
+    doc.core_properties.comments = "Generated offline by تشكيلي (Tashkeeli)."
 
     # Set clean page margins
     for section in doc.sections:
@@ -327,7 +327,7 @@ def export_to_docx(
 def export_to_txt(
     pages: List[PageResult],
     output_path: Path | str,
-    book_title: str = "BookToText Document",
+    book_title: str = "تشكيلي",
     include_page_headers: bool = True,
 ) -> Path:
     """Create a clean UTF-8 plain text (.txt) file preserving page order and structure."""
@@ -393,6 +393,8 @@ def _find_unicode_arabic_ttf() -> Optional[str]:
     else:
         candidates.extend(
             [
+                "/usr/share/fonts/truetype/hosny-amiri/Amiri-Regular.ttf",
+                "/usr/share/fonts/opentype/hosny-amiri/Amiri-Regular.ttf",
                 "/usr/share/fonts/TTF/DejaVuSans.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
@@ -411,7 +413,7 @@ def _find_unicode_arabic_ttf() -> Optional[str]:
 def export_diacritized_pdf(
     pages: List[PageResult],
     output_path: Path | str,
-    book_title: str = "BookToText Diacritized",
+    book_title: str = "تشكيلي — مُشَكَّل",
     include_page_headers: bool = True,
 ) -> Path:
     """Export diacritized Arabic/bilingual pages to a clean, shaped, selectable PDF via fpdf2 + uharfbuzz."""
@@ -421,8 +423,7 @@ def export_diacritized_pdf(
     font_path = _find_unicode_arabic_ttf()
     if not font_path:
         raise RuntimeError(
-            "لم يتم العثور على خط Unicode عربي (مثل DejaVuSans أو Arial) لإنشاء PDF المشكول. / "
-            "No Unicode Arabic TTF font found for diacritized PDF export."
+            "لم يُعثر على خط عربي مناسب (مثل Amiri أو DejaVuSans أو Arial) لإنشاء ملف PDF المُشَكَّل."
         )
 
     pdf = fpdf.FPDF(orientation="P", unit="mm", format="A4")

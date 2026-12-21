@@ -1,4 +1,4 @@
-/* التشكيل — Dinosaur Community Edition (Refined Jurassic Emerald & Fossil Amber Theme) */
+/* تشكيلي — Dinosaur Community Edition (Refined Jurassic Emerald & Fossil Amber Theme) */
 
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -34,7 +34,7 @@ html, body, [class*="css"] {
     color: var(--btt-text);
 }
 
-/* Centered Jurassic Hero Banner with Cute Cartoon Dinosaur Above "التشكيل" */
+/* Centered Jurassic Hero Banner with Cute Cartoon Dinosaur Above "تشكيلي" */
 .btt-hero {
     position: relative;
     overflow: hidden;
