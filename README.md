@@ -3,7 +3,7 @@
   <h1>تشكيلي (Tashkeeli)</h1>
   <p><strong>شَكِّلْ كُتُبَكَ وَنُصُوصَكَ الْعَرَبِيَّةَ بِالْحَرَكَاتِ الصَّحِيحَةِ بِسُهُولَةٍ وَسُرْعَةٍ</strong></p>
   <p>
-    <a href="https://aljazari1.github.io/altashkeel/"><strong>🚀 افتح موقع تشكيلي مباشرةً عبر المتصفح (بدون تثبيت)</strong></a>
+    <a href="https://aljazari1.github.io/tashkeeli/"><strong>🚀 افتح موقع تشكيلي مباشرةً عبر المتصفح (بدون تثبيت)</strong></a>
   </p>
 </div>
 
@@ -14,7 +14,7 @@
 **تشكيلي** مشروع عربي مجاني ومفتوح المصدر لتشكيل النصوص والكتب العربية (بصيغة PDF النصية والمصوّرة) بالحركات الكاملة، مع إمكانية المراجعة والمقارنة والتعديل اليدوي والتصدير إلى **Word (DOCX)** و**TXT** و**PDF مُشَكَّل**.
 
 يعمل المشروع بطريقتين متكاملتين دون إرسال ملفاتك إلى أي خادم خارجي:
-1. **نسخة الويب المباشرة (موصى بها):** تعمل فورًا داخل المتصفح عبر الرابط [aljazari1.github.io/altashkeel](https://aljazari1.github.io/altashkeel/) على جميع الأنظمة (Windows وLinux وmacOS وAndroid وiOS) دون أي تثبيت.
+1. **نسخة الويب المباشرة (موصى بها):** تعمل فورًا داخل المتصفح عبر الرابط [aljazari1.github.io/tashkeeli](https://aljazari1.github.io/tashkeeli/) على جميع الأنظمة (Windows وLinux وmacOS وAndroid وiOS) دون أي تثبيت.
 2. **تطبيق سطح المكتب المحلي (اختياري):** نسخة Python / Streamlit لمن يريد معالجة الكتب الضخمة جدًّا (مئات الصفحات) مع حفظ تلقائي للنتائج المرحلية واستئناف المعالجة.
 
 ---
@@ -52,7 +52,7 @@
 
 افتح الرابط التالي من أي متصفح حديث (Chrome أو Edge أو Firefox أو Safari):
 
-**https://aljazari1.github.io/altashkeel/**
+**https://aljazari1.github.io/tashkeeli/**
 
 - ارفع ملف PDF عربي واضغط **«ابدأ الآن»**، أو انتقل إلى تبويب **«تشكيل نص مباشر»** للصق أي نص وتشكيله فورًا.
 - في الزيارة الأولى تُحفَظ ملفات التشكيل والمعجم محليًّا داخل ذاكرة المتصفح لتصبح الاستخدامات التالية سريعة جدًّا.
@@ -76,8 +76,8 @@
    - نزّل النسخة 64-bit من [ghostscript.com](https://www.ghostscript.com/releases/gsdnld.html).
 4. **تنزيل المشروع وتشغيله:**
    ```bat
-   git clone https://github.com/aljazari1/altashkeel.git
-   cd altashkeel
+   git clone https://github.com/aljazari1/tashkeeli.git
+   cd tashkeeli
    run.bat
    ```
    *(أو نزّل المشروع كملف ZIP من GitHub، وفك الضغط، ثم انقر نقرًا مزدوجًا على **`run.bat`**).*
@@ -109,8 +109,8 @@
 
 2. **تنزيل المشروع وتشغيله:**
    ```bash
-   git clone https://github.com/aljazari1/altashkeel.git
-   cd altashkeel
+   git clone https://github.com/aljazari1/tashkeeli.git
+   cd tashkeeli
    chmod +x run.sh
    ./run.sh
    ```
@@ -127,8 +127,8 @@
 
 2. **تنزيل المشروع وتشغيله:**
    ```bash
-   git clone https://github.com/aljazari1/altashkeel.git
-   cd altashkeel
+   git clone https://github.com/aljazari1/tashkeeli.git
+   cd tashkeeli
    chmod +x run.sh
    ./run.sh
    ```
@@ -138,7 +138,7 @@
 ## هيكل المشروع
 
 ```text
-altashkeel/
+tashkeeli/
 ├── docs/                          # تطبيق الويب المباشر (منشور على GitHub Pages)
 │   ├── index.html                 # واجهة تشكيلي العربية المبسّطة
 │   ├── css/style.css              # التصميم والخطوط العربية (Cairo + Amiri)
@@ -199,7 +199,7 @@ altashkeel/
 
 | المشكلة | الحل |
 | :--- | :--- |
-| **أريد استخدام تشكيلي دون تثبيت أي برامج** | افتح النسخة المباشرة على المتصفح: [aljazari1.github.io/altashkeel](https://aljazari1.github.io/altashkeel/). |
+| **أريد استخدام تشكيلي دون تثبيت أي برامج** | افتح النسخة المباشرة على المتصفح: [aljazari1.github.io/tashkeeli](https://aljazari1.github.io/tashkeeli/). |
 | **لا تظهر حزمة اللغة العربية (`ara`) في النسخة المحلية** | تأكد من تثبيت `tesseract-ocr-ara` (Linux) أو تحديد `Arabic` في مثبّت Windows أو `tesseract-lang` (macOS)، أو ضع `ara.traineddata` داخل مجلد `tessdata/` في جذر المشروع. |
 | **خطأ نقص الخط العربي عند تصدير PDF المُشَكَّل على Linux** | ثبّت `fonts-hosny-amiri` أو `fonts-dejavu-core` كما في تعليمات Linux أعلاه. |
 | **الملف محميٌّ بكلمة مرور** | أدخل كلمة المرور المصرح بها في الحقل الذي يظهر تلقائيًّا؛ التطبيق يحترم حماية الملفات ولا يتجاوزها. |
