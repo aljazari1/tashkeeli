@@ -1,15 +1,16 @@
-/* محرك التعرف الضوئي العربي داخل المتصفح (Tesseract.js v5 WebAssembly) مع إعادة بناء المسافات بدقة */
+/* محرك قراءة الصفحات المصوّرة المتوازي مع التحقق المعجمي العربي الواسع */
 
+import { correctOcrArabicWord, loadArabicLexicon, postprocessOcrArabicText } from "./arabic_lexicon.js";
 import { cleanExtractedText, detectTesseractLang, isRtlText } from "./arabic_utils.js";
 
 /**
- * Reconstruct clean line- and paragraph-separated Arabic text from Tesseract.js word/line/paragraph hierarchy.
- * Guarantees proper spaces between adjacent Arabic words instead of raw `data.text` word-merging!
+ * Reconstruct clean line- and paragraph-separated Arabic text from word/line/paragraph hierarchy,
+ * applying broad Arabic lexicon verification on low-confidence OCR words.
  */
 function reconstructTextFromBlocks(data) {
   const blocks = data?.blocks;
   if (!Array.isArray(blocks) || blocks.length === 0) {
-    return data?.text || "";
+    return postprocessOcrArabicText(data?.text || "");
   }
 
   const paraTexts = [];
@@ -19,7 +20,12 @@ function reconstructTextFromBlocks(data) {
       const lineTexts = [];
       for (const ln of par?.lines || []) {
         const words = (ln?.words || [])
-          .map((w) => (w?.text || "").trim())
+          .map((w) => {
+            const raw = (w?.text || "").trim();
+            if (!raw) return "";
+            const conf = Number.isFinite(w?.confidence) ? w.confidence : 100;
+            return correctOcrArabicWord(raw, conf);
+          })
           .filter(Boolean);
         if (words.length > 0) {
           lineTexts.push(words.join(" "));
@@ -28,47 +34,82 @@ function reconstructTextFromBlocks(data) {
         }
       }
       if (lineTexts.length > 0) {
-        paraTexts.push(lineTexts.join("\n"));
+        paraTexts.push(postprocessOcrArabicText(lineTexts.join("\n")));
       }
     }
   }
-  return paraTexts.length > 0 ? paraTexts.join("\n\n") : data?.text || "";
+  return paraTexts.length > 0 ? paraTexts.join("\n\n") : postprocessOcrArabicText(data?.text || "");
 }
 
 export class BrowserOcrEngine {
   constructor() {
-    this.worker = null;
-    this.loadedLang = null;
+    this.scheduler = null;
+    this.workers = [];
+    this.initPromise = null;
   }
 
-  async ensureWorker(lang = "ara", onLog = null) {
-    const resolved = "ara";
-    if (this.worker && this.loadedLang === resolved) {
-      return this.worker;
-    }
-    await this.terminate();
+  _targetWorkerCount(pageCount = 1) {
+    const cores = typeof navigator !== "undefined" && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4;
+    const maxPool = Math.min(3, Math.max(1, cores - 1));
+    return Math.max(1, Math.min(pageCount, maxPool));
+  }
 
-    if (!window.Tesseract) {
-      throw new Error("تعذر تحميل محرك التعرف الضوئي داخل المتصفح.");
-    }
-
-    this.worker = await window.Tesseract.createWorker(resolved, 1, {
+  async _createSingleWorker(onLog = null) {
+    const w = await window.Tesseract.createWorker("ara", 1, {
       logger: (m) => {
-        if (onLog && m && m.status) {
-          onLog(m);
-        }
+        if (onLog && m && m.status) onLog(m);
       },
     });
-    await this.worker.setParameters({
+    await w.setParameters({
       preserve_interword_spaces: "1",
+      tessedit_pageseg_mode: "3",
+      user_defined_dpi: "300",
     });
-    this.loadedLang = resolved;
-    return this.worker;
+    return w;
   }
 
-  async recognizeCanvas(canvas, pageNumber, lang = "ara", generatePdfPage = true, onLog = null) {
+  /**
+   * Ensure a parallel pool of Tesseract workers is initialized (downloads Arabic data once via IndexedDB).
+   */
+  async ensurePool(scannedPageCount = 1, onLog = null) {
+    if (!window.Tesseract) {
+      throw new Error("تعذّر تجهيز محرك القراءة. يرجى تحديث الصفحة.");
+    }
+    const desired = this._targetWorkerCount(scannedPageCount);
+    await loadArabicLexicon();
+
+    if (!this.scheduler) {
+      this.scheduler = window.Tesseract.createScheduler();
+    }
+    if (this.workers.length >= desired) {
+      return this.scheduler;
+    }
+
+    // Create the first worker sequentially so ara.traineddata downloads & caches in IndexedDB once,
+    // then spin up remaining workers in parallel from local IndexedDB cache!
+    if (this.workers.length === 0) {
+      const first = await this._createSingleWorker(onLog);
+      this.workers.push(first);
+      this.scheduler.addWorker(first);
+    }
+
+    const remaining = desired - this.workers.length;
+    if (remaining > 0) {
+      const extras = await Promise.all(
+        Array.from({ length: remaining }, () => this._createSingleWorker(null))
+      );
+      for (const w of extras) {
+        this.workers.push(w);
+        this.scheduler.addWorker(w);
+      }
+    }
+
+    return this.scheduler;
+  }
+
+  async recognizeCanvas(canvas, pageNumber, generatePdfPage = false, scannedPageCount = 1, onLog = null) {
     try {
-      const worker = await this.ensureWorker(lang, onLog);
+      const scheduler = await this.ensurePool(scannedPageCount, onLog);
       const outputOpts = {
         text: true,
         blocks: true,
@@ -76,7 +117,7 @@ export class BrowserOcrEngine {
         tsv: false,
         pdf: Boolean(generatePdfPage),
       };
-      const { data } = await worker.recognize(canvas, {}, outputOpts);
+      const { data } = await scheduler.addJob("recognize", canvas, {}, outputOpts);
 
       const structured = reconstructTextFromBlocks(data);
       const cleaned = cleanExtractedText(structured);
@@ -86,10 +127,10 @@ export class BrowserOcrEngine {
       let warning = null;
       if (!cleaned) {
         status = "needs_review";
-        warning = "لم يتم التعرف على نص واضح في هذه الصفحة.";
+        warning = "لم يُعثر على نص واضح في هذه الصفحة.";
       } else if (conf < 65) {
         status = "needs_review";
-        warning = `دقة التعرف منخفضة نسبياً (${conf}%) — يُنصح بمراجعة الصفحة.`;
+        warning = `دقة القراءة منخفضة نسبياً (${conf}%) — يُنصح بمراجعة الصفحة.`;
       }
 
       const pdfBytes =
@@ -117,19 +158,19 @@ export class BrowserOcrEngine {
         language: "unknown",
         confidence: 0,
         warning: null,
-        error: `فشلت معالجة التعرف الضوئي للصفحة ${pageNumber}: ${err?.message || err}`,
+        error: `تعذّرت قراءة الصفحة ${pageNumber}: ${err?.message || err}`,
         pdfBytes: null,
       };
     }
   }
 
   async terminate() {
-    if (this.worker) {
+    if (this.scheduler) {
       try {
-        await this.worker.terminate();
+        await this.scheduler.terminate();
       } catch (_) {}
-      this.worker = null;
-      this.loadedLang = null;
+      this.scheduler = null;
+      this.workers = [];
     }
   }
 }

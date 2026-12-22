@@ -1,4 +1,4 @@
-"""Central configuration and environment discovery for BookToText."""
+"""Central configuration and environment discovery for تشكيلي (Tashkeeli)."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional
 
-APP_NAME = "التشكيل"
-APP_VERSION = "1.0.0"
-APP_TAGLINE = "حوّل كتبك العربية المصوّرة إلى نصوص مشكولة وقابلة للنسخ والتعديل والبحث."
+APP_NAME = "تشكيلي"
+APP_VERSION = "1.1.0"
+APP_TAGLINE = "شَكِّلْ كُتُبَكَ وَنُصُوصَكَ الْعَرَبِيَّةَ بِالْحَرَكَاتِ الصَّحِيحَةِ بِسُهُولَةٍ وَسُرْعَةٍ."
 APP_TAGLINE_AR = APP_TAGLINE
 
 BASE_DIR = Path(__file__).resolve().parent

@@ -3,15 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التشكيل — تحويل الكتب العربية المصوّرة وتشكيلها محلياً</title>
-  <meta name="description" content="التشكيل — منصة عربية مجانية ومفتوحة المصدر لمجتمع الديناصورات لتحويل كتب PDF المصوّرة إلى نصوص عربية مشكولة وقابلة للنسخ والتعديل والبحث بالكامل داخل متصفحك دون رفع أي ملفات." />
+  <title>تشكيلي — تشكيل الكتب والنصوص العربية</title>
+  <meta name="description" content="تشكيلي — منصة عربية بسيطة وسريعة لتشكيل الكتب والنصوص العربية بالحركات الكاملة وتصديرها بصيغ وورد ونص وPDF." />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
 
-  <!-- مكتبات مفتوحة المصدر تعمل محلياً داخل المتصفح دون أي خادم خارجي -->
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
@@ -23,20 +22,14 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="topbar-brand" href="#">
-        <img src="./assets/dino_mascot.png" alt="التشكيل" class="topbar-avatar" />
-        <span>التشكيل</span>
+        <img src="./assets/dino_mascot.png" alt="تشكيلي" class="topbar-avatar" />
+        <span>تشكيلي</span>
       </a>
-      <div class="topbar-actions">
-        <span class="trust-chip">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>معالجة محلية 100% داخل متصفحك</span>
-        </span>
-      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- بانر الهوية الرئيسي مع الديناصور الكرتوني في المنتصف فوق «التشكيل» -->
+    <!-- الواجهة الترحيبية -->
     <section class="hero">
       <svg viewBox="0 0 800 220" fill="none" xmlns="http://www.w3.org/2000/svg" class="hero-fern-bg" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <path d="M-10 220 C24 148 70 96 142 64 C104 106 78 156 64 220 Z" fill="#a7f3d0" opacity="0.10"/>
@@ -49,50 +42,41 @@
 
       <div class="hero-centered">
         <div class="mascot-ring">
-          <img src="./assets/dino_mascot.png" alt="شعار التشكيل" class="mascot-img" />
+          <img src="./assets/dino_mascot.png" alt="شعار تشكيلي" class="mascot-img" />
         </div>
-        <h1 class="hero-title">التشكيل</h1>
-        <span class="edition-chip">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-          <span>مجتمع الديناصورات</span>
-        </span>
-        <p class="hero-subtitle">حوّل كتبك ومستنداتك العربية المصوّرة إلى نصوص رقمية مشكولة وقابلة للنسخ والتعديل والبحث — محلياً بالكامل داخل متصفحك دون رفع أي ملفات.</p>
-        <span class="hero-badge">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>يعمل 100% داخل متصفحك • خصوصية كاملة • مجاني ومفتوح المصدر</span>
-        </span>
+        <h1 class="hero-title">تشكيلي</h1>
+        <p class="hero-subtitle">شَكِّلْ كُتُبَكَ وَنُصُوصَكَ الْعَرَبِيَّةَ بِالْحَرَكَاتِ الصَّحِيحَةِ بِسُهُولَةٍ وَسُرْعَةٍ</p>
       </div>
     </section>
 
     <!-- التبويبان الرئيسيان -->
     <nav class="mode-tabs" role="tablist">
-      <button id="tabBtnPdf" class="mode-tab active" type="button" role="tab">
+      <button id="tabBtnPdf" class="mode-tab active" type="button" role="tab" aria-selected="true">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        <span>تحويل كتاب PDF وتشكيله</span>
+        <span>تشكيل كتاب PDF</span>
       </button>
-      <button id="tabBtnTashkeel" class="mode-tab" type="button" role="tab">
+      <button id="tabBtnTashkeel" class="mode-tab" type="button" role="tab" aria-selected="false">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
-        <span>تشكيل نص عربي مباشر</span>
+        <span>تشكيل نص مباشر</span>
       </button>
     </nav>
 
-    <!-- ==================== القسم 1: تحويل كتب PDF + خيار التشكيل التلقائي ==================== -->
+    <!-- ==================== القسم 1: تشكيل كتاب PDF ==================== -->
     <section id="panelPdf">
       <div id="pdfAlertBox" class="hidden"></div>
 
-      <!-- بطاقة الرفع -->
+      <!-- بطاقة رفع الكتاب -->
       <div class="card">
         <h2 class="section-heading">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span>1. ارفع كتابك بصيغة PDF</span>
+          <span>ارفع كتابك (PDF)</span>
         </h2>
 
         <div id="dropzone" class="dropzone">
           <div class="dropzone-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
           </div>
-          <div class="dropzone-title">اسحب ملف PDF وأفلته هنا، أو اضغط لاختيار ملف من جهازك</div>
-          <div class="dropzone-sub">تتم قراءة الكتاب والتعرف الضوئي والتشكيل محلياً داخل متصفحك فقط ولا تُرسل كتبك لأي خادم.</div>
+          <div class="dropzone-title">اسحب ملف PDF وأفلته هنا، أو اختره من جهازك</div>
           <button id="btnChooseFile" class="btn btn-primary" type="button">اختيار ملف PDF</button>
           <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
         </div>
@@ -101,132 +85,129 @@
       <!-- بطاقة كلمة المرور (عند حماية الملف) -->
       <div id="passwordCard" class="card card-amber hidden">
         <div class="field">
-          <label for="pdfPasswordInput">هذا الملف محمي بكلمة مرور. أدخل كلمة المرور المصرح بها لفتحه:</label>
+          <label for="pdfPasswordInput">هذا الملف محميٌّ بكلمة مرور، أدخل كلمة المرور لفتحه:</label>
           <div class="grid-2" style="align-items:center;">
             <input id="pdfPasswordInput" type="password" autocomplete="off" placeholder="أدخل كلمة المرور..." />
-            <button id="btnUnlockPdf" class="btn btn-primary" type="button">فتح الملف وتحليله</button>
+            <button id="btnUnlockPdf" class="btn btn-primary" type="button">فتح الملف</button>
           </div>
         </div>
       </div>
 
-      <!-- بطاقة الفحص الذكي للملف -->
+      <!-- بطاقة ملخص الكتاب -->
       <div id="analysisCard" class="card card-accent hidden">
         <h2 class="section-heading">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>نتيجة الفحص الذكي للكتاب</span>
+          <span>ملخص الكتاب</span>
         </h2>
         <div id="analysisBadges"></div>
         <div class="metrics-grid">
           <div class="metric-box"><div class="metric-label">إجمالي الصفحات</div><div id="statPages" class="metric-value">0</div></div>
           <div class="metric-box"><div class="metric-label">حجم الملف</div><div id="statSize" class="metric-value">0</div></div>
-          <div class="metric-box"><div class="metric-label">صفحات نصية رقمية</div><div id="statDigital" class="metric-value">0</div></div>
+          <div class="metric-box"><div class="metric-label">صفحات نصية</div><div id="statDigital" class="metric-value">0</div></div>
           <div class="metric-box"><div class="metric-label">صفحات مصوّرة</div><div id="statScanned" class="metric-value">0</div></div>
           <div class="metric-box"><div class="metric-label">صفحات فارغة</div><div id="statBlank" class="metric-value">0</div></div>
         </div>
       </div>
 
-      <!-- بطاقة إعدادات التحويل + خيار التشكيل التلقائي أثناء التحويل -->
+      <!-- بطاقة التشغيل والإعدادات المبسّطة -->
       <div id="settingsCard" class="card hidden">
-        <h2 class="section-heading">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-          <span>2. إعدادات التحويل والتشكيل</span>
-        </h2>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="ocrQuality">جودة المعالجة والتعرف الضوئي</label>
-            <select id="ocrQuality">
-              <option value="fast">سريعة (مناسبة للكتب الواضحة والكبيرة)</option>
-              <option value="balanced" selected>متوازنة (موصى بها)</option>
-              <option value="high">عالية الدقة (للصور الضعيفة أو القديمة)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="preprocessMode">تحسين صور الصفحات (آمن لنقاط الحروف العربية)</label>
-            <select id="preprocessMode">
-              <option value="auto" selected>تلقائي ذكي حسب حالة كل صفحة</option>
-              <option value="always">تفعيل التحسين لجميع الصفحات المصوّرة</option>
-              <option value="off">إيقاف التحسين (الصورة الأصلية كما هي)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- خيار التشكيل الآلي مباشرة عند رفع ملف PDF -->
-        <div class="card card-amber" style="margin:1.1rem 0;padding:1rem 1.2rem;">
-          <label class="checkbox-row" style="font-size:1rem;font-weight:800;color:var(--primary-dark);">
+        <div class="quick-start-row">
+          <label class="checkbox-row quick-tashkeel-toggle">
             <input id="chkPdfAutoTashkeel" type="checkbox" checked />
-            <span>تفعيل التشكيل الآلي للنص العربي تلقائياً بعد استخراج صفحات الكتاب</span>
+            <span>تشكيل النص العربي تلقائيًّا</span>
           </label>
-          <p style="margin:0.35rem 0 0.7rem 0;font-size:0.86rem;color:#4b6355;">
-            يُشكّل النص المستخرج آلياً مع الاحتفاظ بنسخة كاملة من النص الأصلي دون تغيير الحروف، ويمكنك مراجعة المقارنة وتعديل أي حركة يدوياً قبل التصدير.
-          </p>
-          <div id="pdfTashkeelSubOpts">
-            <div class="grid-3" style="margin-bottom:0.65rem;">
-              <label class="checkbox-row"><input id="chkPdfPreserveExisting" type="checkbox" checked /><span>الحفاظ على الحركات الموجودة مسبقاً</span></label>
-              <label class="checkbox-row"><input id="chkPdfSkipUncertain" type="checkbox" checked /><span>تخطي الكلمات غير المؤكدة</span></label>
-              <label class="checkbox-row"><input id="chkPdfCaseEnding" type="checkbox" checked /><span>تشكيل أواخر الكلمات (الإعراب)</span></label>
-            </div>
-            <div class="field" style="margin:0;">
-              <label for="rngPdfConfThreshold">حد الثقة المطلوب لتشكيل الكلمة: <strong id="pdfConfValueLabel">76%</strong></label>
-              <input id="rngPdfConfThreshold" type="range" min="0.50" max="0.95" step="0.02" value="0.76" style="width:100%;accent-color:var(--primary);" />
-            </div>
+          <div class="field quick-quality-field">
+            <label for="ocrQuality">جودة القراءة</label>
+            <select id="ocrQuality">
+              <option value="fast">سريعة</option>
+              <option value="balanced" selected>متوازنة (موصى بها)</option>
+              <option value="high">عالية الدقة</option>
+            </select>
           </div>
         </div>
 
-        <div class="grid-2" style="margin: 0.9rem 0 1.1rem 0;">
-          <label class="checkbox-row"><input id="chkSearchablePdf" type="checkbox" checked /><span>إنشاء نسخة PDF قابلة للبحث وتحديد النص</span></label>
-          <label class="checkbox-row"><input id="chkPageHeaders" type="checkbox" checked /><span>إظهار رقم الصفحة المصدر قبل كل صفحة</span></label>
-          <label class="checkbox-row"><input id="chkPageBreaks" type="checkbox" checked /><span>إضافة فاصل صفحة في مستند وورد (DOCX)</span></label>
-          <label class="checkbox-row"><input id="chkForceOcr" type="checkbox" /><span>إجبار التعرف الضوئي على جميع الصفحات</span></label>
-        </div>
+        <details class="advanced-drawer">
+          <summary>خيارات إضافية</summary>
+          <div class="advanced-body">
+            <div id="pdfTashkeelSubOpts">
+              <div class="grid-3" style="margin-bottom:0.85rem;">
+                <label class="checkbox-row"><input id="chkPdfPreserveExisting" type="checkbox" checked /><span>الحفاظ على الحركات الموجودة</span></label>
+                <label class="checkbox-row"><input id="chkPdfSkipUncertain" type="checkbox" checked /><span>تجاوز الكلمات غير المؤكَّدة</span></label>
+                <label class="checkbox-row"><input id="chkPdfCaseEnding" type="checkbox" checked /><span>تشكيل أواخر الكلمات (الإعراب)</span></label>
+              </div>
+              <div class="field" style="margin-bottom:0.9rem;">
+                <label for="rngPdfConfThreshold">مستوى الدقة المطلوب لتشكيل الكلمة: <strong id="pdfConfValueLabel">76%</strong></label>
+                <input id="rngPdfConfThreshold" type="range" min="0.50" max="0.95" step="0.02" value="0.76" style="width:100%;accent-color:var(--primary);" />
+              </div>
+            </div>
 
-        <button id="btnStartConversion" class="btn btn-primary btn-block" type="button">
+            <div class="grid-2" style="margin-bottom:0.85rem;">
+              <div class="field">
+                <label for="preprocessMode">تحسين وضوح الصفحات المصوّرة</label>
+                <select id="preprocessMode">
+                  <option value="auto" selected>تلقائي</option>
+                  <option value="always">دائمًا</option>
+                  <option value="off">إيقاف</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <label class="checkbox-row"><input id="chkPageHeaders" type="checkbox" checked /><span>إظهار رقم الصفحة قبل كل صفحة</span></label>
+              <label class="checkbox-row"><input id="chkPageBreaks" type="checkbox" checked /><span>إضافة فاصل بين الصفحات في ملف وورد</span></label>
+              <label class="checkbox-row"><input id="chkSearchablePdf" type="checkbox" /><span>إنشاء نسخة PDF قابلة للبحث</span></label>
+              <label class="checkbox-row"><input id="chkForceOcr" type="checkbox" /><span>قراءة جميع الصفحات كصور</span></label>
+            </div>
+          </div>
+        </details>
+
+        <button id="btnStartConversion" class="btn btn-primary btn-block btn-lg" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>بدء التحويل الآن</span>
+          <span>ابدأ الآن</span>
         </button>
       </div>
 
       <!-- بطاقة التقدم المباشر -->
       <div id="progressCard" class="card card-accent hidden">
-        <h2 class="section-heading">تقدم المعالجة المباشر</h2>
+        <h2 class="section-heading">جارٍ تجهيز الكتاب</h2>
         <div id="progressStatus" class="progress-status">0%</div>
         <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
         <div class="metrics-grid">
-          <div class="metric-box"><div class="metric-label">الصفحات المعالجة</div><div id="progProcessed" class="metric-value">0</div></div>
-          <div class="metric-box"><div class="metric-label">الصفحات المتبقية</div><div id="progRemaining" class="metric-value">0</div></div>
-          <div class="metric-box"><div class="metric-label">الأخطاء المسجلة</div><div id="progErrors" class="metric-value">0</div></div>
+          <div class="metric-box"><div class="metric-label">الصفحات المنجَزة</div><div id="progProcessed" class="metric-value">0</div></div>
+          <div class="metric-box"><div class="metric-label">المتبقية</div><div id="progRemaining" class="metric-value">0</div></div>
+          <div class="metric-box"><div class="metric-label">الأخطاء</div><div id="progErrors" class="metric-value">0</div></div>
           <div class="metric-box"><div class="metric-label">الوقت المنقضي</div><div id="progElapsed" class="metric-value">00:00</div></div>
         </div>
-        <button id="btnStopJob" class="btn btn-danger" type="button">إيقاف العملية بأمان</button>
+        <button id="btnStopJob" class="btn btn-danger" type="button">إيقاف</button>
       </div>
 
       <!-- قسم النتائج -->
       <div id="resultsSection" class="hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
-            <h2 class="section-heading" style="margin:0;">نتائج التحويل والتشكيل</h2>
-            <button id="btnNewBook" class="btn btn-secondary" type="button">تحويل كتاب آخر</button>
+            <h2 class="section-heading" style="margin:0;">النتائج</h2>
+            <button id="btnNewBook" class="btn btn-secondary" type="button">تشكيل كتاب آخر</button>
           </div>
           <div id="resultsBanner" class="alert alert-success"></div>
           <div class="metrics-grid">
             <div class="metric-box"><div class="metric-label">إجمالي الصفحات</div><div id="resTotal" class="metric-value">0</div></div>
-            <div class="metric-box"><div class="metric-label">صفحات ناجحة</div><div id="resSuccess" class="metric-value">0</div></div>
+            <div class="metric-box"><div class="metric-label">ناجحة</div><div id="resSuccess" class="metric-value">0</div></div>
             <div class="metric-box"><div class="metric-label">تحتاج مراجعة</div><div id="resReview" class="metric-value">0</div></div>
-            <div class="metric-box"><div class="metric-label">صفحات فشلت</div><div id="resFailed" class="metric-value">0</div></div>
+            <div class="metric-box"><div class="metric-label">تعذّرت</div><div id="resFailed" class="metric-value">0</div></div>
             <div class="metric-box"><div class="metric-label">متوسط الدقة</div><div id="resConf" class="metric-value">0%</div></div>
           </div>
 
-          <!-- تنزيلات النسخة المشكولة (تظهر تلقائياً عند تفعيل التشكيل) -->
+          <!-- تنزيلات النسخة المُشَكَّلَة -->
           <div id="pdfDiacDownloadsWrap" class="card card-amber hidden" style="margin-top:1rem;padding:1rem 1.2rem;">
-            <h3 class="section-heading" style="margin-bottom:0.65rem;">تنزيل النسخة المشكولة (النص مع الحركات)</h3>
+            <h3 class="section-heading" style="margin-bottom:0.65rem;">تنزيل النسخة المُشَكَّلَة</h3>
             <div class="grid-3">
-              <button id="btnResDiacDocx" class="btn btn-primary" type="button">تنزيل وورد مشكول (DOCX)</button>
-              <button id="btnResDiacTxt" class="btn btn-primary" type="button">تنزيل نص مشكول (TXT)</button>
-              <button id="btnResDiacPdf" class="btn btn-primary" type="button">حفظ PDF مشكول</button>
+              <button id="btnResDiacDocx" class="btn btn-primary" type="button">تنزيل وورد مُشَكَّل (DOCX)</button>
+              <button id="btnResDiacTxt" class="btn btn-primary" type="button">تنزيل نص مُشَكَّل (TXT)</button>
+              <button id="btnResDiacPdf" class="btn btn-primary" type="button">حفظ PDF مُشَكَّل</button>
             </div>
           </div>
 
-          <h3 class="section-heading" style="margin-top:1rem;">تنزيل النسخة الأصلية (دون تشكيل مضاف)</h3>
+          <h3 class="section-heading" style="margin-top:1rem;">تنزيل النسخة الأصلية (دون تشكيل)</h3>
           <div class="grid-3">
             <button id="btnDlDocx" class="btn btn-secondary" type="button">تنزيل وورد أصلي (DOCX)</button>
             <button id="btnDlTxt" class="btn btn-secondary" type="button">تنزيل نص أصلي (TXT)</button>
@@ -236,80 +217,75 @@
           <div style="margin-top:0.85rem;">
             <button id="btnSendToTashkeel" class="btn btn-primary btn-block" type="button">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
-              <span>مراجعة المقارنة وتعديل حركات التشكيل يدوياً</span>
+              <span>تعديل الحركات ومراجعة التشكيل يدويًّا</span>
             </button>
           </div>
         </div>
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
-            <h3 class="section-heading" style="margin:0;">معاينة النص المستخرج ونسخه</h3>
+            <h3 class="section-heading" style="margin:0;">معاينة النص ونسخه</h3>
             <div id="previewModeSwitch" class="hidden" style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-              <button id="btnViewDiac" class="btn btn-primary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">عرض النص المشكول</button>
-              <button id="btnViewOrig" class="btn btn-secondary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">عرض النص الأصلي</button>
-              <button id="btnViewDiff" class="btn btn-secondary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">مقارنة جنباً إلى جنب</button>
+              <button id="btnViewDiac" class="btn btn-primary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">النص المُشَكَّل</button>
+              <button id="btnViewOrig" class="btn btn-secondary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">النص الأصلي</button>
+              <button id="btnViewDiff" class="btn btn-secondary" type="button" style="padding:0.35rem 0.85rem;font-size:0.85rem;">مقارنة جنبًا إلى جنب</button>
             </div>
           </div>
 
           <div style="display:flex;gap:0.5rem;margin-bottom:0.85rem;flex-wrap:wrap;">
-            <input id="previewSearch" type="text" placeholder="ابحث داخل النص المستخرج..." style="flex:1;min-width:200px;padding:0.52rem 0.85rem;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;" />
-            <button id="btnCopyPreview" class="btn btn-secondary" type="button">نسخ النص المعروض</button>
+            <input id="previewSearch" type="text" placeholder="ابحث داخل النص..." style="flex:1;min-width:200px;padding:0.52rem 0.85rem;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;" />
+            <button id="btnCopyPreview" class="btn btn-secondary" type="button">نسخ النص</button>
           </div>
           <div id="previewBox" class="preview-box"></div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== القسم 2: استوديو التشكيل الآلي والمراجعة اليدوية ==================== -->
+    <!-- ==================== القسم 2: تشكيل نص مباشر ==================== -->
     <section id="panelTashkeel" class="hidden">
       <div class="card card-accent">
-        <h2 class="section-heading">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
-          <span>استوديو التشكيل الآلي والمراجعة اليدوية</span>
-        </h2>
-        <div style="margin-bottom:0.65rem;">
-          <span class="pill pill-success">محرك التشكيل العصبي المحلي</span>
-          <span class="pill pill-info">مفتوح المصدر ومجاني</span>
-          <span class="pill pill-warn">يعمل 100% داخل المتصفح</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <h2 class="section-heading" style="margin:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
+            <span>تشكيل النص العربي</span>
+          </h2>
+          <button id="btnSampleArabic" class="btn btn-secondary" type="button" style="padding:0.35rem 0.85rem;font-size:0.84rem;">إدراج مثال</button>
         </div>
-        <p style="margin:0 0 1rem 0;font-size:0.92rem;color:#365242;">
-          يحافظ النظام على جميع الحروف الأصلية وعلامات الترقيم والأرقام دون تغيير، ويطبّق قواعد لغوية لمنع تكرار التنوين وتنوين المعرّف بأل، مع تخطي الكلمات غير المؤكدة. التشكيل الآلي لا يضمن دقة 100% في كل سياق؛ راجع المقارنة وعدّل أي حركة يدوياً قبل التصدير.
-        </p>
 
         <!-- شريط اختيار الصفحة عند القدوم من كتاب PDF -->
         <div id="tashkeelPageBar" class="card card-amber hidden" style="padding:0.8rem 1rem;">
           <div class="grid-2" style="align-items:center;">
             <div class="field" style="margin:0;">
-              <label for="tashkeelPageSelect">الصفحة المستخرجة من الكتاب:</label>
+              <label for="tashkeelPageSelect">اختر الصفحة:</label>
               <select id="tashkeelPageSelect"></select>
             </div>
-            <button id="btnTashkeelAllPages" class="btn btn-primary" type="button">إعادة تشكيل جميع صفحات الكتاب</button>
+            <button id="btnTashkeelAllPages" class="btn btn-primary" type="button">تشكيل جميع صفحات الكتاب</button>
           </div>
         </div>
 
-        <div class="grid-2" style="margin-bottom:0.9rem;">
-          <label class="checkbox-row"><input id="chkEnableTashkeel" type="checkbox" checked /><span>تفعيل التشكيل الآلي للنص العربي</span></label>
-          <label class="checkbox-row"><input id="chkPreserveExisting" type="checkbox" checked /><span>الحفاظ على الحركات الموجودة مسبقاً</span></label>
-          <label class="checkbox-row"><input id="chkSkipUncertain" type="checkbox" checked /><span>تخطي الكلمات غير المؤكدة</span></label>
-          <label class="checkbox-row"><input id="chkCaseEnding" type="checkbox" checked /><span>تشكيل أواخر الكلمات (الإعراب)</span></label>
+        <div class="field" style="margin-bottom:0.85rem;">
+          <textarea id="tashkeelInput" class="editor" dir="rtl" placeholder="اكتب أو الصق النص العربي هنا..."></textarea>
         </div>
 
-        <div class="field" style="margin-bottom:0.9rem;">
-          <label for="rngConfThreshold">حد الثقة المطلوب لتشكيل الكلمة: <strong id="confValueLabel">76%</strong></label>
-          <input id="rngConfThreshold" type="range" min="0.50" max="0.95" step="0.02" value="0.76" style="width:100%;accent-color:var(--primary);" />
-        </div>
-
-        <div class="field" style="margin-bottom:0.75rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:0.5rem;">
-            <label for="tashkeelInput" style="margin:0;">النص العربي المصدر:</label>
-            <button id="btnSampleArabic" class="btn btn-secondary" type="button" style="padding:0.32rem 0.75rem;font-size:0.82rem;">إدراج نص فصيح للتجربة</button>
+        <details class="advanced-drawer">
+          <summary>خيارات التشكيل</summary>
+          <div class="advanced-body">
+            <div class="grid-3" style="margin-bottom:0.85rem;">
+              <label class="checkbox-row"><input id="chkPreserveExisting" type="checkbox" checked /><span>الحفاظ على الحركات الموجودة</span></label>
+              <label class="checkbox-row"><input id="chkSkipUncertain" type="checkbox" checked /><span>تجاوز الكلمات غير المؤكَّدة</span></label>
+              <label class="checkbox-row"><input id="chkCaseEnding" type="checkbox" checked /><span>تشكيل أواخر الكلمات (الإعراب)</span></label>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="rngConfThreshold">مستوى الدقة المطلوب لتشكيل الكلمة: <strong id="confValueLabel">76%</strong></label>
+              <input id="rngConfThreshold" type="range" min="0.50" max="0.95" step="0.02" value="0.76" style="width:100%;accent-color:var(--primary);" />
+            </div>
           </div>
-          <textarea id="tashkeelInput" class="editor" dir="rtl" placeholder="أدخل أو الصق النص العربي هنا لتشكيله آلياً، أو ارفع كتاب PDF من التبويب الأول..."></textarea>
-        </div>
+        </details>
 
-        <div class="grid-2">
-          <button id="btnRunTashkeel" class="btn btn-primary" type="button">تشكيل النص الآن</button>
-          <button id="btnKeepUnvocalized" class="btn btn-secondary" type="button">إبقاء النص دون تشكيل</button>
+        <div class="action-bar">
+          <button id="btnRunTashkeel" class="btn btn-primary btn-lg" type="button" style="flex:2;min-width:180px;">شَكِّل النص</button>
+          <button id="btnStripTashkeel" class="btn btn-secondary" type="button" style="flex:1;min-width:130px;">إزالة التشكيل</button>
+          <button id="btnClearTashkeel" class="btn btn-secondary" type="button" style="min-width:95px;">مسح</button>
         </div>
       </div>
 
@@ -320,32 +296,32 @@
         <div class="card">
           <div class="metrics-grid">
             <div class="metric-box"><div class="metric-label">كلمات عربية</div><div id="tStatArWords" class="metric-value">0</div></div>
-            <div class="metric-box"><div class="metric-label">تم تشكيلها</div><div id="tStatDiacWords" class="metric-value">0</div></div>
-            <div class="metric-box"><div class="metric-label">متخطّاة (غير مؤكدة)</div><div id="tStatSkipped" class="metric-value">0</div></div>
-            <div class="metric-box"><div class="metric-label">متوسط الثقة</div><div id="tStatConf" class="metric-value">0%</div></div>
+            <div class="metric-box"><div class="metric-label">كلمات مُشَكَّلَة</div><div id="tStatDiacWords" class="metric-value">0</div></div>
+            <div class="metric-box"><div class="metric-label">لم تُشَكَّل</div><div id="tStatSkipped" class="metric-value">0</div></div>
+            <div class="metric-box"><div class="metric-label">متوسط الدقة</div><div id="tStatConf" class="metric-value">0%</div></div>
           </div>
 
           <div id="uncertainWordsBox" class="card card-amber hidden" style="padding:0.75rem 1rem;font-size:0.88rem;"></div>
 
-          <h3 class="section-heading" style="margin-top:0.85rem;">مقارنة النص الأصلي بالنص المشكول</h3>
+          <h3 class="section-heading" style="margin-top:0.85rem;">المقارنة بين النص الأصلي والنص المُشَكَّل</h3>
           <div id="tashkeelDiffBox"></div>
 
-          <h3 class="section-heading" style="margin-top:1.1rem;">تعديل الحركات يدوياً</h3>
+          <h3 class="section-heading" style="margin-top:1.1rem;">تعديل الحركات يدويًّا</h3>
           <div class="harakat-toolbar">
-            <span style="font-size:0.86rem;font-weight:700;color:var(--primary-dark);">أدرج حركة عند موضع المؤشر:</span>
-            <button type="button" class="haraka-btn" data-mark="&#x064E;">فتحة (ـَ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x064F;">ضمة (ـُ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x0650;">كسرة (ـِ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x0652;">سكون (ـْ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x0651;">شدة (ـّ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x064B;">تنوين فتح (ـً)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x064C;">تنوين ضم (ـٌ)</button>
-            <button type="button" class="haraka-btn" data-mark="&#x064D;">تنوين كسر (ـٍ)</button>
+            <span style="font-size:0.86rem;font-weight:700;color:var(--primary-dark);">أدرج حركة:</span>
+            <button type="button" class="haraka-btn" data-mark="&#x064E;">فَتْحَة (ـَ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x064F;">ضَمَّة (ـُ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x0650;">كَسْرَة (ـِ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x0652;">سُكُون (ـْ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x0651;">شَدَّة (ـّ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x064B;">تَنْوِين فَتْح (ـً)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x064C;">تَنْوِين ضَمّ (ـٌ)</button>
+            <button type="button" class="haraka-btn" data-mark="&#x064D;">تَنْوِين كَسْر (ـٍ)</button>
           </div>
           <textarea id="tashkeelEditor" class="editor" dir="rtl"></textarea>
 
           <div style="margin-top:0.75rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
-            <button id="btnCopyDiac" class="btn btn-secondary" type="button">نسخ النص المشكول</button>
+            <button id="btnCopyDiac" class="btn btn-secondary" type="button">نسخ النص المُشَكَّل</button>
           </div>
 
           <div class="divider">
@@ -356,19 +332,17 @@
             <span class="divider-line"></span>
           </div>
 
-          <h3 class="section-heading">تصدير النسخة المشكولة</h3>
+          <h3 class="section-heading">تصدير النسخة المُشَكَّلَة</h3>
           <div class="grid-3">
-            <button id="btnDlDiacDocx" class="btn btn-primary" type="button">تنزيل وورد مشكول (DOCX)</button>
-            <button id="btnDlDiacTxt" class="btn btn-primary" type="button">تنزيل نص مشكول (TXT)</button>
-            <button id="btnDlDiacPdf" class="btn btn-primary" type="button">حفظ PDF مشكول</button>
+            <button id="btnDlDiacDocx" class="btn btn-primary" type="button">تنزيل وورد مُشَكَّل (DOCX)</button>
+            <button id="btnDlDiacTxt" class="btn btn-primary" type="button">تنزيل نص مُشَكَّل (TXT)</button>
+            <button id="btnDlDiacPdf" class="btn btn-primary" type="button">حفظ PDF مُشَكَّل</button>
           </div>
         </div>
       </div>
     </section>
 
-    <footer class="footer">
-      التشكيل — مشروع عربي مجاني ومفتوح المصدر لمجتمع الديناصورات • يعمل 100% محلياً داخل متصفحك دون رفع أي ملفات.
-    </footer>
+    <footer class="footer">تشكيلي — مجتمع الديناصورات</footer>
   </main>
 </body>
 </html>

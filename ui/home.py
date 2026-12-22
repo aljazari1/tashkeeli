@@ -1,4 +1,4 @@
-"""Home page UI for التشكيل: centered cute cartoon dino hero, upload, analysis, progress, and library."""
+"""Home page UI for تشكيلي: centered cute cartoon dino hero, upload, analysis, progress, and library."""
 
 from __future__ import annotations
 
@@ -39,15 +39,13 @@ _TXT_PAGE_HEADER_RE = re.compile(r"^={5,}\s*صفحة\s+(\d+)\s*\|\s*Page\s+\d+\s
 
 
 def render_hero(ui_lang: str) -> None:
-    """Render centered hero banner with the cute cartoon dinosaur right above 'التشكيل'."""
+    """Render clean centered hero banner with the cute cartoon dinosaur right above 'تشكيلي'."""
     mascot_uri = get_mascot_data_uri()
     mascot_html = (
         f'<div class="btt-mascot-ring"><img src="{mascot_uri}" alt="{config.APP_NAME}" class="btt-mascot-img" /></div>'
         if mascot_uri
         else ""
     )
-    leaf_svg = svg_icon("leaf", size=14, color="#1c1917")
-    shield_svg = svg_icon("shield", size=15, color="#fde68a")
 
     hero_html = compact_html(
         f"""
@@ -58,9 +56,7 @@ def render_hero(ui_lang: str) -> None:
             <div class="btt-brand-title-row">
               <h1 class="btt-brand-title">{config.APP_NAME}</h1>
             </div>
-            <span class="btt-dino-edition-chip">{leaf_svg}<span>{t("edition_chip", "ar")}</span></span>
             <p class="btt-brand-subtitle">{t("subtitle", "ar")}</p>
-            <span class="btt-badge-row">{shield_svg}<span>{t("offline_badge", "ar")}</span></span>
           </div>
         </div>
         """
@@ -71,9 +67,9 @@ def render_hero(ui_lang: str) -> None:
 def _format_size(num_bytes: int) -> str:
     mb = num_bytes / (1024 * 1024)
     if mb >= 1.0:
-        return f"{mb:.2f} MB"
+        return f"{mb:.2f} م.ب"
     kb = num_bytes / 1024.0
-    return f"{kb:.1f} KB"
+    return f"{kb:.1f} ك.ب"
 
 
 def _format_elapsed(seconds: float) -> str:
@@ -86,7 +82,7 @@ def _lang_display_name(code: str, ui_lang: str) -> str:
     if code in config.LANGUAGE_OPTIONS:
         return config.LANGUAGE_OPTIONS[code].get(ui_lang, code)
     if code == "unknown":
-        return "غير محدد بعد (سيُكتشف عند OCR)" if ui_lang == "ar" else "Not yet detected (OCR scan)"
+        return "تُكتشف عند القراءة"
     return code
 
 
@@ -520,9 +516,8 @@ def render_home(ui_lang: str) -> None:
 
     # خيار التشكيل الآلي مباشرة عند رفع ملف PDF
     enable_auto_tashkeel = st.checkbox(
-        "تفعيل التشكيل الآلي للنص العربي تلقائياً بعد استخراج صفحات الكتاب",
+        "تشكيل النص العربي تلقائيًّا بعد قراءة الكتاب",
         value=True,
-        help="يُشكّل النص المستخرج آلياً عبر نموذج CATT-EO المحلي مع الاحتفاظ بنسخة كاملة من النص الأصلي.",
     )
     st.session_state["auto_tashkeel_after_ocr"] = enable_auto_tashkeel
 

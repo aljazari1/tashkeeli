@@ -5,8 +5,8 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 echo ========================================================
-echo   BookToText - Turn Every Book Into Editable Text.
-echo   100%% Offline Local OCR ^& Digital Book Conversion
+echo   تشكيلي (Tashkeeli)
+echo   تشكيل الكتب والنصوص العربية محلياً
 echo ========================================================
 echo.
 
@@ -43,8 +43,8 @@ if not exist ".venv\Scripts\python.exe" (
 
 set "VENV_PY=%~dp0.venv\Scripts\python.exe"
 
-REM 3. Install dependencies if Streamlit is not yet installed
-"%VENV_PY%" -c "import streamlit, pymupdf, pytesseract, ocrmypdf, cv2, docx, pypdf" >nul 2>nul
+REM 3. Install dependencies if required packages are not yet installed
+"%VENV_PY%" -c "import streamlit, pymupdf, pytesseract, ocrmypdf, cv2, docx, pypdf, onnxruntime, fpdf, uharfbuzz" >nul 2>nul
 if errorlevel 1 (
     echo Installing required Python packages from requirements.txt...
     "%VENV_PY%" -m pip install --upgrade pip
@@ -71,8 +71,8 @@ if errorlevel 1 (
 where tesseract >nul 2>nul
 if errorlevel 1 (
     echo [WARNING] Tesseract OCR was not detected in PATH.
-    echo [تنبيه] لم يتم العثور على Tesseract OCR. ستعمل ملفات PDF الرقمية، أما الكتب المصورة فتتطلب تثبيت Tesseract.
-    echo See README.md for step-by-step Tesseract installation instructions.
+    echo [تنبيه] لم يتم العثور على Tesseract. ستعمل ملفات PDF النصية، أما الكتب المصوّرة فتتطلب تثبيت Tesseract.
+    echo See README.md for step-by-step installation instructions.
     echo.
 )
 
@@ -81,14 +81,14 @@ if exist "%~dp0tessdata\ara.traineddata" (
     set "TESSDATA_PREFIX=%~dp0tessdata"
 )
 
-echo Starting BookToText in your web browser...
+echo Starting تشكيلي (Tashkeeli) in your web browser...
 echo Press Ctrl+C in this window to stop the application.
 echo.
 "%VENV_PY%" -m streamlit run app.py --server.headless false --browser.gatherUsageStats false
 
 if errorlevel 1 (
     echo.
-    echo [ERROR] BookToText exited with an error. Review the messages above.
+    echo [ERROR] تشكيلي exited with an error. Review the messages above.
     pause
 )
 endlocal

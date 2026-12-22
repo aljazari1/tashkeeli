@@ -1,4 +1,4 @@
-name: Deploy التشكيل to GitHub Pages
+name: Deploy تشكيلي to GitHub Pages
 
 on:
   push:

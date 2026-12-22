@@ -1,4 +1,4 @@
-"""End-to-end BookToText conversion pipeline with batching, checkpointing, cancellation, and exports."""
+"""End-to-end تشكيلي (Tashkeeli) conversion pipeline with batching, checkpointing, cancellation, and exports."""
 
 from __future__ import annotations
 

@@ -29,6 +29,18 @@ from typing import Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 import config
+from modules.arabic_lexicon import (
+    GENUINE_AAL_PREFIXES as _GENUINE_AAL_PREFIXES,
+    MOON_LETTERS as _MOON_LETTERS,
+    NON_STANDARD_AL_WORDS as _NON_STANDARD_AL_WORDS,
+    SUN_LETTERS as _SUN_LETTERS,
+    TANWIN_TO_VOWEL as _TANWIN_TO_VOWEL,
+    get_arabic_lexicon,
+    is_definite_al_word as _is_definite_al_word,
+    lookup_invariant_marks,
+    lookup_lexicon_stem_marks,
+    normalize_word_for_model_input,
+)
 
 # Unicode Arabic diacritics (harakat + shadda + tanwin + superscript alef)
 HARAKAT_SET = frozenset(
@@ -178,18 +190,8 @@ class DiacritizerEnvironment:
     error_message: Optional[str] = None
 
 
-# Genuine word prefixes starting with آل (NOT OCR-misread definite article الـ)
-_GENUINE_AAL_PREFIXES = ("آلة", "آلات", "آلي", "آلام", "آلاف", "آله", "آلت", "آلو")
-_TANWIN_TO_VOWEL = {
-    "\u064B": "\u064E",  # ً -> َ
-    "\u064C": "\u064F",  # ٌ -> ُ
-    "\u064D": "\u0650",  # ٍ -> ِ
-}
-_DEFINITE_PREFIX_RE = re.compile(r"^[وفبك]?[اآٱ]ل[\u0621-\u064A]{2,}$")
-
-
 def _sanitize_single_char_marks(marks: str) -> str:
-    """Keep at most one Shadda + one vowel/tanwin on a single Arabic letter (removes OCR stacked noise like تٌُ)."""
+    """Keep at most one Shadda + one vowel/tanwin in canonical order (Shadda before vowel)."""
     if len(marks) <= 1:
         return marks
     has_shadda = "\u0651" in marks
@@ -198,22 +200,35 @@ def _sanitize_single_char_marks(marks: str) -> str:
     return ("\u0651" if has_shadda else "") + chosen_vowel
 
 
-def _is_ocr_misread_definite_aal(word: str) -> bool:
-    """Return True when a word starting with (و|ف|ب|ك)?آل is an OCR-misread definite article الـ."""
-    bare = word[1:] if len(word) >= 4 and word[0] in {"و", "ف", "ب", "ك"} else word
-    if not bare.startswith("آل") or len(bare) < 4:
-        return False
-    return not bare.startswith(_GENUINE_AAL_PREFIXES)
+def _find_definite_al_positions(word_str: str) -> Optional[Tuple[int, int]]:
+    """Return (lam_pos, next_letter_pos) if `word_str` carries definite article الـ or لِلـ."""
+    lex = get_arabic_lexicon()
+    n = len(word_str)
+    # Double proclitic + لِلـ (وللـ / فللـ)
+    if n >= 5 and word_str.startswith(("ولل", "فلل")):
+        rest = word_str[1:]
+        if rest not in {"لله", "للهم", "للذي", "للتي", "للذين", "للاتي", "اللواتي"}:
+            return (2, 3)
 
+    # Case 1: لِلـ + noun (e.g., للكتاب، للشمس، للعلم) — exclude لله / للهم / للذي / للتي
+    if word_str.startswith("لل") and n >= 4:
+        if word_str not in {"لله", "للهم", "للذي", "للتي", "للذين", "للاتي", "اللواتي"}:
+            return (1, 2)
 
-def _is_definite_al_word(word: str) -> bool:
-    """Detect nouns carrying the definite article الـ (which grammatically cannot take Tanwin)."""
-    if not _DEFINITE_PREFIX_RE.match(word):
-        return False
-    bare = word[1:] if len(word) >= 4 and word[0] in {"و", "ف", "ب", "ك"} else word
+    # Case 2: (وب|فب|وك|فك|و|ف|ب|ك)?(ا|آ|ٱ)ل + rest
+    offset = 0
+    if n >= 6 and word_str.startswith(("وب", "فب", "وك", "فك")):
+        offset = 2
+    elif n >= 4 and word_str[0] in {"و", "ف", "ب", "ك"}:
+        offset = 1
+    bare = word_str[offset:]
+    if len(bare) < 4 or bare[0] not in {"ا", "آ", "ٱ"} or bare[1] != "ل":
+        return None
     if bare.startswith("آل") and bare.startswith(_GENUINE_AAL_PREFIXES):
-        return False
-    return True
+        return None
+    if bare in lex.form8_alt or bare in _NON_STANDARD_AL_WORDS:
+        return None
+    return (offset + 1, offset + 2)
 
 
 def _apply_arabic_orthographic_guards(
@@ -223,18 +238,61 @@ def _apply_arabic_orthographic_guards(
     word_str: str,
     preserve_existing: bool,
 ) -> None:
-    """Enforce airtight Arabic orthographic & morphosyntactic post-rules without mutating base letters.
+    """Enforce airtight Arabic orthographic & morpho-phonological rules without mutating base letters.
 
-    Fixes real neural/OCR edge cases:
-    1. Prevents double Fathatan (e.g., أذناباً -> أَذْنَابًاً) on words ending with Alef.
-    2. Prevents impossible Tanwin on definite الـ nouns (converting ً/ٌ/ٍ -> َ/ُ/ِ).
-    3. Ensures Hamza-below-Alef (إ) carries Kasra (ِ) inside vocalized words (إِنَّ، إِلَى).
-    4. Prevents invalid short vowels/sukun/shadda on bare long-vowel Alef (ا) or Alef Maqsura (ى).
+    Covers:
+    1. Sacred word اللَّه / وَاللَّه / بِاللَّه / فَاللَّه (shadda + fatha on 2nd lam).
+    2. Sun & Moon definite article الـ rules (respecting Form VIII التـ verbs & الِا masdars).
+    3. Definite article الـ never takes Tanwin (converting ً/ٌ/ٍ -> َ/ُ/ِ).
+    4. No double Fathatan (أذناباً -> أَذْنَابًاً) on final Alef / Alef Maqsura.
+    5. Bare Alef (ا) and Alef Maqsura (ى) never carry short vowels/sukun/shadda; آ stays clean.
+    6. Mandatory Fatha before medial long-vowel ا, final ى, and Ta Marbuta ة (no shadda on ة).
+    7. Attached pronoun ـه / ـهم / ـهما / ـهن kasra harmony after explicit kasra or يْ.
+    8. Hamza-below-Alef (إ) always takes Kasra (ِ); no sukun/shadda on word-initial letter.
+    9. Canonical Unicode order (Shadda before vowel) on every character.
     """
     if not word_unit_indices:
         return
 
-    # 1. Definite article الـ NEVER takes Tanwin in Arabic grammar
+    n_w = len(word_unit_indices)
+    any_vocalized = any(bool(applied_marks[ui]) for ui in word_unit_indices)
+
+    # 1. Sacred word الله (+ optional single proclitic و/ف/ب/ك/ت) -> 2nd lam always shadda + fatha
+    sacred_bare = word_str[1:] if (n_w == 5 and word_str[0] in {"و", "ف", "ب", "ك", "ت"}) else word_str
+    if sacred_bare == "الله" and any_vocalized:
+        off = n_w - 4
+        lam1_ui = word_unit_indices[off + 1]
+        lam2_ui = word_unit_indices[off + 2]
+        if not (preserve_existing and units[lam1_ui].existing_marks):
+            applied_marks[lam1_ui] = ""
+        if not (preserve_existing and units[lam2_ui].existing_marks):
+            applied_marks[lam2_ui] = "\u0651\u064E"
+
+    # 2. Sun & Moon الـ rules (only when word is vocalized)
+    if any_vocalized:
+        al_pos = _find_definite_al_positions(word_str)
+        if al_pos is not None:
+            lam_pos, next_pos = al_pos
+            lam_ui = word_unit_indices[lam_pos]
+            next_ui = word_unit_indices[next_pos]
+            next_ch = units[next_ui].base_char
+            if next_ch in _SUN_LETTERS:
+                if not (preserve_existing and units[lam_ui].existing_marks):
+                    applied_marks[lam_ui] = ""
+                if not (preserve_existing and units[next_ui].existing_marks):
+                    nm = applied_marks[next_ui]
+                    if nm and "\u0651" not in nm:
+                        applied_marks[next_ui] = "\u0651" + nm
+            elif next_ch in _MOON_LETTERS:
+                if not (preserve_existing and units[lam_ui].existing_marks):
+                    applied_marks[lam_ui] = "\u0652"
+                # First moon letter right after الـ never takes a spurious shadda
+                if not (preserve_existing and units[next_ui].existing_marks):
+                    nm = applied_marks[next_ui]
+                    if nm and "\u0651" in nm:
+                        applied_marks[next_ui] = nm.replace("\u0651", "")
+
+    # 3. Definite article الـ NEVER takes Tanwin in Arabic grammar
     if _is_definite_al_word(word_str):
         for ui in word_unit_indices[-2:]:
             if preserve_existing and units[ui].existing_marks:
@@ -246,14 +304,13 @@ def _apply_arabic_orthographic_guards(
                         applied_marks[ui] = m.replace(tanwin, vowel)
                         break
 
-    # 2. Prevent double Fathatan / Tanwin conflict on final Alef (ا) or Alef Maqsura (ى)
-    if len(word_unit_indices) >= 2:
+    # 4. Prevent double Fathatan / Tanwin conflict on final Alef (ا) or Alef Maqsura (ى)
+    if n_w >= 2:
         last_ui = word_unit_indices[-1]
         prev_ui = word_unit_indices[-2]
         if units[last_ui].base_char in {"\u0627", "\u0649"}:
             last_m = applied_marks[last_ui]
             prev_m = applied_marks[prev_ui]
-            # If final Alef already carries existing Fathatan (أذناباً), don't duplicate ً/َ on preceding consonant
             if "\u064B" in last_m:
                 if "\u064B" in prev_m:
                     applied_marks[prev_ui] = prev_m.replace("\u064B", "")
@@ -262,7 +319,7 @@ def _apply_arabic_orthographic_guards(
             elif "\u064B" in prev_m and "\u064B" in last_m:
                 applied_marks[last_ui] = last_m.replace("\u064B", "")
 
-    # 3. Bare Alef (ا) and Alef Maqsura (ى) must not carry fatha/damma/kasra/sukun/shadda
+    # 5. Bare Alef (ا), Alef Maqsura (ى), and Alef Madda (آ) constraints
     last_ui = word_unit_indices[-1]
     for ui in word_unit_indices:
         if preserve_existing and units[ui].existing_marks:
@@ -272,20 +329,105 @@ def _apply_arabic_orthographic_guards(
             m = applied_marks[ui]
             if m and not (ui == last_ui and m == "\u064B"):
                 applied_marks[ui] = ""
+        elif ch == "\u0622":
+            m = applied_marks[ui]
+            if m and any(bad in m for bad in ("\u064F", "\u0650", "\u0652", "\u0651")):
+                applied_marks[ui] = ""
 
-    # 4. Hamza-below-Alef (إ) ALWAYS takes Kasra (ِ) inside a vocalized word
-    any_vocalized = any(bool(applied_marks[ui]) for ui in word_unit_indices)
+    # 6. Mandatory Fatha before medial long-vowel Alef (ا), final Alef Maqsura (ى), and Ta Marbuta (ة)
+    al_lam_pos = al_pos[0] if (any_vocalized and (al_pos := _find_definite_al_positions(word_str)) is not None) else -1
+    if any_vocalized and n_w >= 2:
+        for k in range(n_w - 1):
+            ui = word_unit_indices[k]
+            next_ui = word_unit_indices[k + 1]
+            ch = units[ui].base_char
+            nch = units[next_ui].base_char
+
+            # 6a. Before bare Alef (ا)
+            if nch == "\u0627":
+                # Skip: hamzat wasl after proclitic و/ف/ب/ك, definite الـ Alef (وَبِالْمَعْرِفَةِ),
+                # definite الـ lam before hamzat wasl (بِالِاتِّفَاقِ), plural verb final وا, or final اً
+                is_proclitic_wasl = (k == 0 and ch in {"و", "ف", "ب", "ك"})
+                is_definite_al_alef = (al_lam_pos > 0 and k + 1 == al_lam_pos - 1)
+                is_al_wasl = (k == al_lam_pos)
+                is_plural_waw = (ch == "و" and k + 1 == n_w - 1)
+                is_final_tanwin_alef = (k + 1 == n_w - 1 and "\u064B" in applied_marks[next_ui])
+                if not is_proclitic_wasl and not is_definite_al_alef and not is_al_wasl and not is_plural_waw and not is_final_tanwin_alef:
+                    if not (preserve_existing and units[ui].existing_marks):
+                        m = applied_marks[ui]
+                        if "\u064B" not in m and (not m or any(v in m for v in ("\u064F", "\u0650", "\u0652"))):
+                            has_sh = "\u0651" in m
+                            applied_marks[ui] = ("\u0651" if has_sh else "") + "\u064E"
+
+            # 6b. Before final Alef Maqsura (ى) — preserve kasra for Egyptian dotless-ى (e.g. وَفِى، الَّذِى)
+            elif nch == "\u0649" and k + 1 == n_w - 1:
+                if not (preserve_existing and units[ui].existing_marks):
+                    m = applied_marks[ui]
+                    if "\u064B" not in m and "\u064B" not in applied_marks[next_ui] and "\u0650" not in m:
+                        if not m or any(v in m for v in ("\u064F", "\u0652")):
+                            has_sh = "\u0651" in m
+                            applied_marks[ui] = ("\u0651" if has_sh else "") + "\u064E"
+
+            # 6c. Before Ta Marbuta (ة) — consonant before ة (except ا/آ) ALWAYS takes fatha
+            elif nch == "\u0629" and ch not in {"\u0627", "\u0622"}:
+                if not (preserve_existing and units[ui].existing_marks):
+                    m = applied_marks[ui]
+                    if not m or any(v in m for v in ("\u064F", "\u0650", "\u0652")):
+                        has_sh = "\u0651" in m
+                        applied_marks[ui] = ("\u0651" if has_sh else "") + "\u064E"
+
+        # Ta Marbuta (ة) itself never takes Shadda
+        if units[last_ui].base_char == "\u0629" and not (preserve_existing and units[last_ui].existing_marks):
+            if "\u0651" in applied_marks[last_ui]:
+                applied_marks[last_ui] = applied_marks[last_ui].replace("\u0651", "")
+
+    # 7. Attached pronoun ـه / ـهم / ـهما / ـهن kasra harmony after explicit kasra (ِ) or يْ
+    if any_vocalized and n_w >= 3 and not _is_definite_al_word(word_str) and sacred_bare != "الله":
+        ha_idx: Optional[int] = None
+        if word_str.endswith("ه"):
+            ha_idx = n_w - 1
+        elif word_str.endswith(("هم", "هن")) and n_w >= 4:
+            ha_idx = n_w - 2
+        elif word_str.endswith("هما") and n_w >= 5:
+            ha_idx = n_w - 3
+
+        if ha_idx is not None and ha_idx >= 1:
+            ha_ui = word_unit_indices[ha_idx]
+            prev_ui = word_unit_indices[ha_idx - 1]
+            if not (preserve_existing and units[ha_ui].existing_marks):
+                ha_m = applied_marks[ha_ui]
+                prev_m = applied_marks[prev_ui]
+                prev_ch = units[prev_ui].base_char
+                if ha_m == "\u064F" and ("\u0650" in prev_m or (prev_ch == "ي" and "\u0652" in prev_m)):
+                    applied_marks[ha_ui] = "\u0650"
+
+    # 8. Hamza-below-Alef (إ) ALWAYS takes Kasra (ِ) inside a vocalized word
     if any_vocalized:
         for ui in word_unit_indices:
             if units[ui].base_char == "\u0625":
                 if not applied_marks[ui] or (not (preserve_existing and units[ui].existing_marks)):
                     applied_marks[ui] = "\u0650"
 
-    # 5. Negation particle لا takes fatha on Lam when vocalized
-    if word_str == "لا" and len(word_unit_indices) == 2:
+    # 9. Word-initial Arabic consonant NEVER begins with Sukun (ْ) or Shadda (ّ)
+    first_ui = word_unit_indices[0]
+    if not (preserve_existing and units[first_ui].existing_marks):
+        fm = applied_marks[first_ui]
+        if "\u0651" in fm:
+            fm = fm.replace("\u0651", "")
+        if fm == "\u0652":
+            fm = ""
+        applied_marks[first_ui] = fm
+
+    # 10. Negation particle لا takes fatha on Lam when vocalized
+    if word_str == "لا" and n_w == 2:
         lam_ui = word_unit_indices[0]
         if not applied_marks[lam_ui]:
             applied_marks[lam_ui] = "\u064E"
+
+    # 11. Canonicalize mark ordering on every character (Shadda before vowel)
+    for ui in word_unit_indices:
+        if applied_marks[ui]:
+            applied_marks[ui] = _sanitize_single_char_marks(applied_marks[ui])
 
 
 @dataclass
@@ -458,6 +600,12 @@ def _extract_arabic_chunks(
             idx += 1
             continue
 
+        # Clause-level comma split ONLY when chunk is already long (>= 240 chars) to curb O(L^2) cost without losing i'rab
+        if u.base_char in {"،", ":"} and len(cur_ids) >= 240:
+            _flush()
+            idx += 1
+            continue
+
         # Arabic letter run (one Arabic word — may include internal tatweel \u0640 skipped for model only)
         if u.bw_char is not None:
             word_ids: List[int] = []
@@ -476,11 +624,14 @@ def _extract_arabic_chunks(
                 else:
                     break
 
-            # Normalize OCR-misread definite article آلـ -> الـ ONLY for model input (original char stays untouched)
+            # Normalize Egyptian dotless-ى / omitted-hamza / OCR-آلـ ONLY for model input (original chars untouched)
             raw_word = "".join(word_chars)
-            if _is_ocr_misread_definite_aal(raw_word):
-                aal_pos = 1 if raw_word[0] in {"و", "ف", "ب", "ك"} else 0
-                word_ids[aal_pos] = _LETTERS_MAP["A"]
+            norm_word = normalize_word_for_model_input(raw_word)
+            if norm_word != raw_word and len(norm_word) == len(raw_word):
+                for k_ch, n_ch in enumerate(norm_word):
+                    bw = UNI_TO_BUCKWALTER.get(n_ch)
+                    if bw is not None and bw in _LETTERS_MAP:
+                        word_ids[k_ch] = _LETTERS_MAP[bw]
 
             # Flush before appending this word if adding it exceeds max_chunk_chars
             need_sp = 1 if (cur_ids and pending_space) else 0
@@ -517,10 +668,13 @@ def _extract_arabic_chunks(
 
 
 class ArabicDiacritizer:
-    """Thread-safe offline Arabic diacritizer backed by CATT-EO ONNX."""
+    """Thread-safe offline Arabic diacritizer backed by CATT-EO ONNX + broad Arabic lexicon."""
 
     _session_lock = threading.Lock()
     _cached_sessions: Dict[str, object] = {}
+    _chunk_cache_lock = threading.Lock()
+    _chunk_cache: Dict[Tuple[int, ...], Tuple[np.ndarray, np.ndarray]] = {}
+    _CHUNK_CACHE_MAX = 2048
 
     def __init__(self, models_dir: Path = config.TASHKEEL_MODELS_DIR) -> None:
         self.models_dir = Path(models_dir)
@@ -540,10 +694,14 @@ class ArabicDiacritizer:
                 self._session = cached
                 return cached
 
+            import os as _os
             import onnxruntime as ort
 
             opts = ort.SessionOptions()
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            cpu_n = _os.cpu_count() or 2
+            opts.intra_op_num_threads = max(1, min(4, cpu_n))
+            opts.inter_op_num_threads = 1
             sess = ort.InferenceSession(
                 model_key,
                 sess_options=opts,
@@ -554,13 +712,18 @@ class ArabicDiacritizer:
             return sess
 
     def _infer_chunk(self, token_ids: List[int]) -> Tuple[np.ndarray, np.ndarray]:
-        """Run CATT-EO ONNX forward pass on one chunk; return (pred_tag_ids, max_probs)."""
+        """Run CATT-EO ONNX forward pass on one chunk with LRU memoization."""
+        cache_key = tuple(token_ids)
+        with self._chunk_cache_lock:
+            hit = self._chunk_cache.get(cache_key)
+            if hit is not None:
+                return hit
+
         sess = self._get_session()
         src = np.array([token_ids], dtype=np.int64)
         seq_len = src.shape[1]
-        k_mask = (src != _PAD_IDX).reshape(1, 1, 1, seq_len).repeat(seq_len, axis=2)
-        q_mask = (src != _PAD_IDX).reshape(1, 1, seq_len, 1).repeat(seq_len, axis=3)
-        src_mask = (k_mask & q_mask).astype(bool)
+        # Chunks never contain <PAD>, so the attention mask is an all-True tensor
+        src_mask = np.ones((1, 1, seq_len, seq_len), dtype=bool)
 
         logits = sess.run(None, {"src": src, "src_mask": src_mask})[0][0]  # shape: [seq_len, 18]
         # Mask out special structural tags (0:<PAD>, 1:<BOS>, 2:<EOS>) so only valid diacritic tags win
@@ -571,7 +734,16 @@ class ArabicDiacritizer:
 
         pred_ids = np.argmax(probs, axis=-1)
         pred_confs = np.max(probs, axis=-1)
-        return pred_ids, pred_confs
+        result = (pred_ids, pred_confs)
+
+        with self._chunk_cache_lock:
+            if len(self._chunk_cache) >= self._CHUNK_CACHE_MAX:
+                # Evict oldest quarter cleanly
+                for k in list(self._chunk_cache.keys())[: self._CHUNK_CACHE_MAX // 4]:
+                    self._chunk_cache.pop(k, None)
+            self._chunk_cache[cache_key] = result
+
+        return result
 
     def diacritize(
         self,
@@ -623,7 +795,7 @@ class ArabicDiacritizer:
                     predictions[unit_idx] = (mark, conf)
                     all_letter_confs.append(conf)
 
-            # Group Arabic words in order to apply word-level uncertainty guard & existing-mark preservation
+            # Group Arabic words in order to apply lexicon support, uncertainty guards, and existing-mark preservation
             arabic_words_total = 0
             words_diacritized = 0
             words_preserved_existing = 0
@@ -666,28 +838,35 @@ class ArabicDiacritizer:
                 mean_conf = sum(word_confs) / len(word_confs)
                 min_conf = min(word_confs)
                 word_conf = 0.65 * mean_conf + 0.35 * min_conf
+                last_i = word_unit_indices[-1]
+
+                # Lexicon lookups (invariant closed-class words + vetted unambiguous stems)
+                inv_marks = lookup_invariant_marks(word_str)
+                lex_marks = None if inv_marks is not None else lookup_lexicon_stem_marks(word_str)
 
                 # Check if user wants to preserve existing harakat on already-vocalized letters
                 if cfg.preserve_existing and has_existing_marks:
-                    # Keep existing marks untouched; optionally fill completely unmarked letters ONLY if confident
                     all_marked = all(bool(units[i].existing_marks) for i in word_unit_indices)
                     if all_marked:
                         words_preserved_existing += 1
                         continue
-                    # Preserve every existing mark on this word, and skip uncertain gaps
-                    if cfg.skip_uncertain and word_conf < cfg.confidence_threshold:
+                    if cfg.skip_uncertain and word_conf < cfg.confidence_threshold and inv_marks is None and lex_marks is None:
                         words_preserved_existing += 1
                         continue
                     changed_any = False
-                    last_i = word_unit_indices[-1]
-                    for ui in word_unit_indices:
+                    for pos_k, ui in enumerate(word_unit_indices):
                         if units[ui].existing_marks:
                             continue
                         if not cfg.include_case_ending and ui == last_i:
                             continue
                         mark, lconf = predictions.get(ui, ("", 1.0))
-                        if cfg.skip_uncertain and lconf < cfg.confidence_threshold:
-                            continue
+                        if inv_marks is not None and inv_marks[pos_k]:
+                            mark = inv_marks[pos_k]
+                        elif cfg.skip_uncertain and lconf < cfg.confidence_threshold:
+                            if lex_marks is not None and pos_k < len(word_unit_indices) - 1 and lex_marks[pos_k]:
+                                mark = lex_marks[pos_k]
+                            else:
+                                continue
                         if mark:
                             applied_marks[ui] = mark
                             changed_any = True
@@ -700,25 +879,74 @@ class ArabicDiacritizer:
                         words_preserved_existing += 1
                     continue
 
-                # Skip uncertain words instead of inserting random/unreliable diacritics
+                # 1. Invariant closed-class / sacred Arabic word: apply exact lexicon vocalization reliably
+                if inv_marks is not None:
+                    added_inv = False
+                    for pos_k, ui in enumerate(word_unit_indices):
+                        if not cfg.include_case_ending and ui == last_i and word_str not in {"لله", "بالله", "في", "إلى", "على", "عن", "لا", "لم", "لن", "قد"}:
+                            applied_marks[ui] = ""
+                            continue
+                        m_val = inv_marks[pos_k]
+                        applied_marks[ui] = m_val
+                        if m_val:
+                            added_inv = True
+                    _apply_arabic_orthographic_guards(
+                        units, word_unit_indices, applied_marks, word_str, cfg.preserve_existing
+                    )
+                    if added_inv:
+                        words_diacritized += 1
+                    continue
+
+                # 2. Uncertain word below confidence threshold: rescue via vetted Arabic stem lexicon if known!
                 if cfg.skip_uncertain and word_conf < cfg.confidence_threshold:
+                    if lex_marks is not None and word_conf >= 0.45:
+                        rescued = False
+                        for pos_k, ui in enumerate(word_unit_indices):
+                            if ui == last_i:
+                                if cfg.include_case_ending:
+                                    pred_last, last_conf = predictions.get(ui, ("", 0.0))
+                                    if last_conf >= 0.65 and pred_last:
+                                        applied_marks[ui] = pred_last
+                                        rescued = True
+                                    elif lex_marks[pos_k]:
+                                        applied_marks[ui] = lex_marks[pos_k]
+                                        rescued = True
+                            else:
+                                m_val = lex_marks[pos_k]
+                                if m_val:
+                                    applied_marks[ui] = m_val
+                                    rescued = True
+                        _apply_arabic_orthographic_guards(
+                            units, word_unit_indices, applied_marks, word_str, cfg.preserve_existing
+                        )
+                        if rescued:
+                            words_diacritized += 1
+                            continue
+
                     words_skipped_uncertain += 1
                     if len(uncertain_samples) < 30:
                         uncertain_samples.append((word_str, round(word_conf * 100.0, 1)))
-                    # Keep original marks (empty if undiacritized) untouched
                     continue
 
-                # Apply predicted diacritics (optionally omitting final case-ending haraka)
-                last_i = word_unit_indices[-1]
+                # 3. Confident neural prediction + lexicon fill for any dropped internal letter
                 word_added = False
-                for ui in word_unit_indices:
+                for pos_k, ui in enumerate(word_unit_indices):
                     if not cfg.include_case_ending and ui == last_i:
                         applied_marks[ui] = ""
                         continue
                     mark, lconf = predictions.get(ui, ("", 1.0))
                     if cfg.skip_uncertain and mark and lconf < max(0.50, cfg.confidence_threshold - 0.15):
-                        applied_marks[ui] = ""
+                        # Fill dropped internal letter cleanly from vetted Arabic lexicon if available
+                        if lex_marks is not None and ui != last_i and lex_marks[pos_k]:
+                            applied_marks[ui] = lex_marks[pos_k]
+                            word_added = True
+                        else:
+                            applied_marks[ui] = ""
                         continue
+                    if not mark and lex_marks is not None and ui != last_i and lex_marks[pos_k]:
+                        # Recover missing internal vowel on a non-long-vowel consonant if CATT predicted <NT>
+                        if units[ui].base_char not in {"\u0627", "\u0649", "\u0648", "\u064A", "\u0622"}:
+                            mark = lex_marks[pos_k]
                     applied_marks[ui] = mark
                     if mark:
                         word_added = True
@@ -743,8 +971,7 @@ class ArabicDiacritizer:
                     original_text=text,
                     diacritized_text=text,
                     error_message=(
-                        "فشل التحقق الداخلي من تطابق الحروف الأصلية؛ تم الإبقاء على النص الأصلي دون تغيير. / "
-                        "Invariant check failed: base characters must never change; kept original text."
+                        "فشل التحقق الداخلي من تطابق الحروف الأصلية؛ تم الإبقاء على النص الأصلي دون تغيير."
                     ),
                     elapsed_sec=round(time.perf_counter() - t0, 4),
                 )
@@ -807,7 +1034,7 @@ def build_diacritization_comparison_html(original: str, diacritized: str) -> str
         f'<div class="btt-diff-body" dir="rtl">{orig_html}</div>'
         "</div>"
         '<div class="btt-diff-pane btt-diff-pane-accent">'
-        '<div class="btt-diff-header">النص المشكول (الحركات المضافة مميّزة)</div>'
+        '<div class="btt-diff-header">النص المُشَكَّل (الحركات المضافة مميّزة)</div>'
         f'<div class="btt-diff-body" dir="rtl">{diac_html}</div>'
         "</div>"
         "</div>"

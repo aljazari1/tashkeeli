@@ -1,1 +1,1 @@
-"""Core processing modules for BookToText."""
+"""Core processing modules for تشكيلي (Tashkeeli)."""

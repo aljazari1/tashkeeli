@@ -338,4 +338,4 @@ def test_streamlit_app_renders_cleanly_without_exceptions():
     at = AppTest.from_file(str(app_file), default_timeout=20)
     at.run()
     assert not at.exception
-    assert any("التشكيل" in m.value for m in at.markdown)
+    assert any("تشكيلي" in m.value for m in at.markdown)

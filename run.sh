@@ -5,8 +5,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 echo "========================================================"
-echo "  BookToText — Turn Every Book Into Editable Text."
-echo "  100% Offline Local OCR & Digital Book Conversion"
+echo "  تشكيلي (Tashkeeli)"
+echo "  تشكيل الكتب والنصوص العربية محلياً"
 echo "========================================================"
 
 if ! command -v python3 >/dev/null 2>&1; then
@@ -21,7 +21,7 @@ fi
 
 VENV_PY="$SCRIPT_DIR/.venv/bin/python"
 
-if ! "$VENV_PY" -c "import streamlit, pymupdf, pytesseract, ocrmypdf, cv2, docx, pypdf" >/dev/null 2>&1; then
+if ! "$VENV_PY" -c "import streamlit, pymupdf, pytesseract, ocrmypdf, cv2, docx, pypdf, onnxruntime, fpdf, uharfbuzz" >/dev/null 2>&1; then
     echo "Installing dependencies from requirements.txt..."
     "$VENV_PY" -m pip install -r requirements.txt
 fi
