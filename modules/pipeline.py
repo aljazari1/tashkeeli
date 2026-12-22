@@ -15,8 +15,10 @@ except ImportError:  # pragma: no cover
     import fitz as pymupdf  # type: ignore
 
 import config
+from modules.arabic_handler import detect_text_language, is_rtl_text
 from modules.document_exporter import export_to_docx, export_to_txt
 from modules.file_manager import FileManager, sanitize_filename
+from modules.file_reader import IMAGE_EXTENSIONS, analyze_uploaded_file, extract_document_pages
 from modules.models import (
     BookAnalysis,
     ConversionConfig,
@@ -38,6 +40,152 @@ from modules.pdf_exporter import export_searchable_pdf
 
 # Progress callback signature: (processed_count, total_count, latest_page_result_or_none, status_message)
 ProgressCallback = Callable[[int, int, Optional[PageResult], str], None]
+
+
+def _convert_non_pdf_file(
+    source_path: Path,
+    source_name: str,
+    cfg: ConversionConfig,
+    fm: FileManager,
+    engine: OCREngine,
+    book_analysis: Optional[BookAnalysis],
+    started_at: str,
+    notify: Callable[[int, int, Optional[PageResult], str], None],
+) -> ConversionReport:
+    """Convert non-PDF documents (EPUB, DOCX, ODT, RTF, HTML, FB2, TXT, MD) or page images cleanly."""
+    ext = source_path.suffix.lower()
+    analysis = book_analysis or analyze_uploaded_file(source_path)
+    if analysis.is_corrupted or analysis.page_count == 0:
+        return ConversionReport(
+            job_id="failed_precheck",
+            source_filename=source_name,
+            started_at=started_at,
+            finished_at=datetime.now(timezone.utc).isoformat(),
+            total_pages=0,
+            failed_pages=1,
+            warnings=[analysis.error_message or "تعذّرت قراءة الملف."],
+            export_errors={"input": analysis.error_message or "تعذّرت قراءة الملف."},
+        )
+
+    safe_stem = sanitize_filename(Path(source_name).stem, default_stem="file")
+    workspace = fm.create_job_workspace(
+        source_pdf_path=source_path,
+        config_signature=f"ext={ext}|lang={cfg.language_mode}",
+        output_subdir_name=safe_stem,
+    )
+
+    ordered_results: List[PageResult] = []
+    if ext in IMAGE_EXTENSIONS:
+        from PIL import Image
+
+        resolved_lang = "ara" if cfg.language_mode == "auto" else cfg.language_mode
+        ok_lang, lang_err = engine.validate_language(resolved_lang)
+        if not ok_lang:
+            return ConversionReport(
+                job_id="missing_ocr_lang",
+                source_filename=source_name,
+                started_at=started_at,
+                finished_at=datetime.now(timezone.utc).isoformat(),
+                total_pages=1,
+                failed_pages=1,
+                resolved_language=resolved_lang,
+                warnings=[lang_err or "ملفات اللغة العربية غير مكتملة."],
+                export_errors={"ocr": lang_err or "Missing Arabic OCR data."},
+            )
+        notify(0, 1, None, "جارٍ قراءة الصورة...")
+        with Image.open(source_path) as img:
+            res = engine.ocr_page_image(
+                img.convert("RGB"),
+                page_number=1,
+                lang=resolved_lang,
+                quality=cfg.quality,
+                preprocess_mode=cfg.preprocess_mode,
+                enable_deskew=cfg.deskew,
+            )
+        ordered_results.append(res)
+        notify(1, 1, res, "اكتملت قراءة الصورة")
+    else:
+        resolved_lang = analysis.detected_language or "ara"
+        page_texts = extract_document_pages(source_path)
+        total = max(1, len(page_texts))
+        for idx, txt in enumerate(page_texts, start=1):
+            clean = txt.strip()
+            res = PageResult(
+                page_number=idx,
+                status=PageStatus.SUCCESS if clean else PageStatus.BLANK,
+                method_used=ProcessingMethod.DIGITAL_EXTRACT if clean else ProcessingMethod.SKIPPED_BLANK,
+                text=clean,
+                language=detect_text_language(clean) if clean else "unknown",
+                is_rtl=is_rtl_text(clean) if clean else True,
+                confidence=100.0,
+            )
+            ordered_results.append(res)
+            notify(idx, total, res, f"اكتملت قراءة الصفحة {idx}")
+
+    succeeded = sum(1 for r in ordered_results if r.status == PageStatus.SUCCESS)
+    needs_review = sum(1 for r in ordered_results if r.status == PageStatus.NEEDS_REVIEW)
+    failed = sum(1 for r in ordered_results if r.status == PageStatus.FAILED)
+    blank = sum(1 for r in ordered_results if r.status == PageStatus.BLANK)
+    conf_vals = [r.confidence for r in ordered_results if r.status in {PageStatus.SUCCESS, PageStatus.NEEDS_REVIEW}]
+    avg_conf = round(sum(conf_vals) / len(conf_vals), 1) if conf_vals else 0.0
+
+    docx_path_str: Optional[str] = None
+    txt_path_str: Optional[str] = None
+    export_errors: Dict[str, str] = {}
+    multi = len(ordered_results) > 1
+
+    if ordered_results:
+        if cfg.generate_docx:
+            try:
+                docx_dest = workspace.output_dir / f"{safe_stem}.docx"
+                export_to_docx(
+                    ordered_results,
+                    docx_dest,
+                    book_title=safe_stem,
+                    include_page_breaks=multi,
+                    include_page_headers=multi,
+                )
+                docx_path_str = str(docx_dest)
+            except Exception as exc:
+                export_errors["docx"] = f"تعذّر إنشاء ملف وورد: {exc}"
+        if cfg.generate_txt:
+            try:
+                txt_dest = workspace.output_dir / f"{safe_stem}.txt"
+                export_to_txt(
+                    ordered_results,
+                    txt_dest,
+                    book_title=safe_stem,
+                    include_page_headers=multi,
+                )
+                txt_path_str = str(txt_dest)
+            except Exception as exc:
+                export_errors["txt"] = f"تعذّر إنشاء الملف النصي: {exc}"
+
+    if cfg.cleanup_temp_after:
+        fm.cleanup_temp_workspace(workspace.temp_dir, keep_checkpoint=False)
+
+    return ConversionReport(
+        job_id=workspace.job_id,
+        source_filename=source_name,
+        started_at=started_at,
+        finished_at=datetime.now(timezone.utc).isoformat(),
+        cancelled=False,
+        total_pages=len(ordered_results),
+        processed_pages=len(ordered_results),
+        succeeded_pages=succeeded,
+        needs_review_pages=needs_review,
+        failed_pages=failed,
+        blank_pages=blank,
+        resolved_language=resolved_lang,
+        average_confidence=avg_conf,
+        pages=ordered_results,
+        docx_path=docx_path_str,
+        txt_path=txt_path_str,
+        searchable_pdf_path=None,
+        export_errors=export_errors,
+        warnings=list(analysis.warnings),
+        output_dir=str(workspace.output_dir),
+    )
 
 
 def _resolve_target_language(
@@ -93,7 +241,7 @@ def convert_book(
     cancel_event: Optional[threading.Event] = None,
     display_filename: Optional[str] = None,
 ) -> ConversionReport:
-    """Execute the full smart offline BookToText pipeline with partial-failure resilience."""
+    """Execute the full smart offline تشكيلي (Tashkeeli) pipeline for PDF and multi-format files."""
     cfg = cfg or ConversionConfig()
     fm = file_manager or FileManager()
     engine = ocr_engine or OCREngine()
@@ -108,8 +256,21 @@ def convert_book(
             except Exception:
                 pass
 
+    # Handle non-PDF books, text documents, and page images cleanly
+    if source_path.suffix.lower() != ".pdf":
+        return _convert_non_pdf_file(
+            source_path=source_path,
+            source_name=source_name,
+            cfg=cfg,
+            fm=fm,
+            engine=engine,
+            book_analysis=analysis,
+            started_at=started_at,
+            notify=_notify,
+        )
+
     # Stage 1: Smart PDF analysis
-    _notify(0, 1, None, "جاري تحليل ملف PDF وفحص الصفحات... / Analyzing PDF structure...")
+    _notify(0, 1, None, "جارٍ تحليل الملف وفحص الصفحات...")
     book_analysis = analysis or analyze_pdf(source_path, password=cfg.password)
 
     if book_analysis.is_corrupted or book_analysis.needs_password or book_analysis.page_count == 0:
@@ -120,8 +281,8 @@ def convert_book(
             finished_at=datetime.now(timezone.utc).isoformat(),
             total_pages=book_analysis.page_count,
             failed_pages=max(1, book_analysis.page_count),
-            warnings=[book_analysis.error_message or "تعذر فتح ملف PDF."],
-            export_errors={"input": book_analysis.error_message or "تعذر فتح ملف PDF."},
+            warnings=[book_analysis.error_message or "تعذّر فتح الملف."],
+            export_errors={"input": book_analysis.error_message or "تعذّر فتح الملف."},
         )
 
     # Determine selected page slice
@@ -152,7 +313,7 @@ def convert_book(
     try:
         if doc.needs_pass:
             if not cfg.password or not doc.authenticate(cfg.password):
-                raise PermissionError("كلمة مرور PDF غير صحيحة. / Incorrect PDF password.")
+                raise PermissionError("كلمة المرور غير صحيحة.")
 
         # Determine whether OCR is needed on any selected page
         needs_any_ocr = cfg.force_ocr or any(
@@ -173,7 +334,7 @@ def convert_book(
                     total_pages=total_pages,
                     failed_pages=total_pages,
                     resolved_language=resolved_lang,
-                    warnings=[lang_err or "ملفات لغة Tesseract غير مكتملة."],
+                    warnings=[lang_err or "ملفات اللغة العربية غير مكتملة."],
                     export_errors={"ocr": lang_err or "Missing Tesseract language files."},
                 )
 

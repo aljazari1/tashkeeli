@@ -174,8 +174,8 @@ class FileManager:
             )
 
         self.ensure_resources(len(raw_bytes))
-        safe_name = sanitize_filename(original_name, default_stem="uploaded_book.pdf")
-        if not safe_name.lower().endswith(".pdf"):
+        safe_name = sanitize_filename(original_name, default_stem="uploaded_file.txt")
+        if not Path(safe_name).suffix:
             safe_name = f"{safe_name}.pdf"
 
         upload_dir = Path(tempfile.mkdtemp(prefix="upload_", dir=str(self.temp_root)))

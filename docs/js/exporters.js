@@ -183,10 +183,10 @@ export async function buildMergedSearchablePdf(originalPdfBytes, pageResults) {
   return await outDoc.save();
 }
 
-export function openDiacritizedPrintPdf(pages, title = "تشكيلي") {
+export function openDiacritizedPrintPdf(pages, title = "تشكيلي", isDiacritized = true) {
   const win = window.open("", "_blank");
   if (!win) {
-    alert("يرجى السماح بالنوافذ المنبثقة لحفظ ملف PDF المُشَكَّل.");
+    alert("يرجى السماح بالنوافذ المنبثقة لحفظ ملف PDF.");
     return;
   }
 
@@ -198,20 +198,22 @@ export function openDiacritizedPrintPdf(pages, title = "تشكيلي") {
         .filter((p) => p.trim())
         .map((p) => `<p dir="${dir}">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
         .join("");
+      const hdr = pages.length > 1 ? `<div class="page-hdr">— صفحة ${pg.pageNumber} —</div>` : "";
       return `
         <section class="page-block">
-          <div class="page-hdr">— صفحة ${pg.pageNumber} —</div>
+          ${hdr}
           ${paras || "<p class='blank'>[صفحة فارغة]</p>"}
         </section>
       `;
     })
     .join("");
 
+  const suffix = isDiacritized ? " — مُشَكَّل" : "";
   win.document.write(`<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(title)} — مُشَكَّل</title>
+  <title>${escapeHtml(title)}${suffix}</title>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
   <style>
     @page { size: A4; margin: 18mm; }
