@@ -23,8 +23,8 @@ from modules.models import (
     PageStatus,
     ProcessingMethod,
 )
+from modules.file_reader import analyze_uploaded_file
 from modules.ocr_engine import check_tesseract_environment
-from modules.pdf_analyzer import analyze_pdf
 from modules.pipeline import convert_book
 from ui.dino_art import (
     DINO_HERO_FERN_BG_SVG,
@@ -313,7 +313,7 @@ def _start_conversion_thread(
         "processed": 0,
         "total": max(1, total_pages),
         "errors": [],
-        "status_msg": "جاري تهيئة المعالجة... / Preparing conversion...",
+        "status_msg": "جارٍ تجهيز الملف...",
         "ready_docx": None,
         "ready_txt": None,
         "report": None,
@@ -455,7 +455,7 @@ def render_home(ui_lang: str) -> None:
     st.markdown(section_heading_html("upload", t("upload_title", ui_lang)), unsafe_allow_html=True)
     uploaded = st.file_uploader(
         label=t("upload_help", ui_lang),
-        type=["pdf"],
+        type=["pdf", "epub", "docx", "odt", "rtf", "txt", "md", "html", "htm", "xhtml", "fb2", "png", "jpg", "jpeg", "webp", "bmp"],
         accept_multiple_files=False,
         key="pdf_uploader",
     )
@@ -476,7 +476,7 @@ def render_home(ui_lang: str) -> None:
         st.session_state["uploaded_path"] = str(saved_path)
         st.session_state["uploaded_name"] = safe_name
         st.session_state["pdf_password"] = None
-        st.session_state["book_analysis"] = analyze_pdf(saved_path)
+        st.session_state["book_analysis"] = analyze_uploaded_file(saved_path)
 
     pdf_path = Path(st.session_state["uploaded_path"])
     safe_name = str(st.session_state["uploaded_name"])
@@ -488,7 +488,7 @@ def render_home(ui_lang: str) -> None:
             pwd = st.text_input(t("password_prompt", ui_lang), type="password")
             submitted = st.form_submit_button(t("password_btn", ui_lang), type="primary")
             if submitted:
-                new_analysis = analyze_pdf(pdf_path, password=pwd)
+                new_analysis = analyze_uploaded_file(pdf_path, password=pwd)
                 st.session_state["book_analysis"] = new_analysis
                 if not new_analysis.needs_password:
                     st.session_state["pdf_password"] = pwd
@@ -502,87 +502,24 @@ def render_home(ui_lang: str) -> None:
     _render_analysis_summary(analysis, ui_lang)
     st.markdown(dino_tracks_divider_html(), unsafe_allow_html=True)
 
-    st.markdown(section_heading_html("sliders", "2. إعدادات التحويل والتشكيل"), unsafe_allow_html=True)
-
-    selected_lang = "ara"
-    qual_keys = list(config.QUALITY_PRESETS.keys())
-    selected_quality = st.selectbox(
-        t("quality_label", "ar"),
-        options=qual_keys,
-        index=qual_keys.index("balanced"),
-        format_func=lambda k: config.QUALITY_PRESETS[k].label_ar,
-    )
-    st.caption(config.QUALITY_PRESETS[selected_quality].description_ar)
-
-    # خيار التشكيل الآلي مباشرة عند رفع ملف PDF
+    # خيار واحد واضح فقط: تشكيل النص تلقائيًّا أم استخراجه دون تشكيل
     enable_auto_tashkeel = st.checkbox(
-        "تشكيل النص العربي تلقائيًّا بعد قراءة الكتاب",
+        "تشكيل النص العربي تلقائيًّا",
         value=True,
+        help="عند التفعيل يُضاف التشكيل بالحركات تلقائيًّا، وعند إلغاء التحديد يُستخرَج النص كما هو دون تشكيل.",
     )
     st.session_state["auto_tashkeel_after_ocr"] = enable_auto_tashkeel
 
     tess_env = check_tesseract_environment()
     will_need_ocr = analysis.scanned_pages > 0 or analysis.mixed_pages > 0
 
-    st.markdown(f"**{t('exports_label', ui_lang)}**")
-    ec1, ec2, ec3 = st.columns(3)
-    gen_docx = ec1.checkbox(t("export_docx", ui_lang), value=True)
-    gen_txt = ec2.checkbox(t("export_txt", ui_lang), value=True)
-    gen_pdf = ec3.checkbox(t("export_pdf", ui_lang), value=True)
-
-    with st.expander(t("advanced_settings", ui_lang), icon=":material/tune:", expanded=False):
-        a1, a2 = st.columns(2)
-        prep_mode = a1.selectbox(
-            t("preprocess_label", ui_lang),
-            options=["auto", "always", "off"],
-            format_func=lambda k: t(f"prep_{k}", ui_lang),
-        )
-        max_workers = a2.slider(
-            t("workers_label", ui_lang),
-            min_value=1,
-            max_value=4,
-            value=config.DEFAULT_MAX_WORKERS,
-        )
-
-        b1, b2 = st.columns(2)
-        enable_deskew = b1.checkbox(t("deskew_label", ui_lang), value=True)
-        include_page_breaks = b1.checkbox(t("page_breaks_label", ui_lang), value=True)
-        include_page_headers = b2.checkbox(t("page_headers_label", ui_lang), value=True)
-        resume_ckpt = b2.checkbox(t("resume_label", ui_lang), value=True)
-        force_ocr = st.checkbox(t("force_ocr_label", ui_lang), value=False)
-
-        page_range = None
-        if analysis.page_count > 1:
-            use_range = st.checkbox(t("range_toggle", ui_lang), value=False)
-            if use_range:
-                r1, r2 = st.columns(2)
-                p_start = int(r1.number_input(t("range_start", ui_lang), 1, analysis.page_count, 1))
-                p_end = int(
-                    r2.number_input(t("range_end", ui_lang), p_start, analysis.page_count, analysis.page_count)
-                )
-                page_range = (p_start, p_end)
-
     ocr_blocked = False
-    if (will_need_ocr or force_ocr) and not tess_env.installed:
-        st.error(tess_env.error_message or "Tesseract OCR is not installed.")
+    if will_need_ocr and not tess_env.installed:
+        st.error(tess_env.error_message or "أداة قراءة الصفحات المصوّرة غير مثبّتة.")
         ocr_blocked = True
-    elif (will_need_ocr or force_ocr) and selected_lang != "auto":
-        req_langs = selected_lang.split("+")
-        missing = [code for code in req_langs if code not in tess_env.available_languages]
-        if missing:
-            st.error(
-                f"ملفات اللغة المطلوبة غير متوفرة في Tesseract: {', '.join(missing)} "
-                f"(المسار: {tess_env.tessdata_dir or 'غير محدد'}) / "
-                f"Missing Tesseract traineddata: {', '.join(missing)}"
-            )
-            ocr_blocked = True
-
-    if not (gen_docx or gen_txt or gen_pdf):
-        st.info(
-            "ملاحظة: لم يتم تحديد أي صيغة تصدير، سيتم عرض النص للمعاينة والنسخ فقط."
-            if ui_lang == "ar"
-            else "Note: No file export format selected; text will be shown for preview and copy only."
-        )
+    elif will_need_ocr and "ara" not in tess_env.available_languages:
+        st.error("بيانات اللغة العربية غير متوفرة لقراءة الصفحات المصوّرة.")
+        ocr_blocked = True
 
     st.markdown("")
     if st.button(
@@ -593,20 +530,20 @@ def render_home(ui_lang: str) -> None:
         disabled=ocr_blocked,
     ):
         conv_cfg = ConversionConfig(
-            language_mode=selected_lang,
-            quality=selected_quality,
-            preprocess_mode=prep_mode,
-            deskew=enable_deskew,
-            force_ocr=force_ocr,
-            include_page_breaks=include_page_breaks,
-            include_page_headers=include_page_headers,
-            generate_docx=gen_docx,
-            generate_txt=gen_txt,
-            generate_searchable_pdf=gen_pdf,
-            max_workers=max_workers,
+            language_mode="ara",
+            quality="high",
+            preprocess_mode="auto",
+            deskew=True,
+            force_ocr=False,
+            include_page_breaks=analysis.page_count > 1,
+            include_page_headers=analysis.page_count > 1,
+            generate_docx=True,
+            generate_txt=True,
+            generate_searchable_pdf=False,
+            max_workers=config.DEFAULT_MAX_WORKERS,
             password=st.session_state.get("pdf_password"),
-            resume_from_checkpoint=resume_ckpt,
-            page_range=page_range,
+            resume_from_checkpoint=True,
+            page_range=None,
         )
         _start_conversion_thread(pdf_path, safe_name, conv_cfg, analysis)
         st.rerun()

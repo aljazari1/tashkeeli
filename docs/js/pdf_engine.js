@@ -250,40 +250,15 @@ export async function loadAndAnalyzePdf(arrayBuffer, fileName, password = "") {
 }
 
 /**
- * Render a PDF page onto a DPI-clamped Canvas with fast LUT contrast stretch and optional
- * Arabic-safe white-margin trimming (reduces scanned pixel area 25-40% with equal or higher accuracy).
+ * Apply Arabic-safe automatic contrast stretching and white-margin trimming to any page canvas.
+ * Shared by scanned PDF pages and uploaded page images for maximum reading accuracy and speed.
  */
-export async function renderPageToCanvas(
-  pdfDoc,
-  pageNumber,
-  quality = "balanced",
-  preprocessMode = "auto",
-  cropMargins = true
-) {
-  const scaleMap = { fast: 1.75, balanced: 2.35, high: 3.0 };
-  const maxWidthMap = { fast: 1280, balanced: 1700, high: 2300 };
-
-  const page = await pdfDoc.getPage(pageNumber);
-  const baseVp = page.getViewport({ scale: 1.0 });
-  const targetScale = scaleMap[quality] || 2.35;
-  const maxW = maxWidthMap[quality] || 1700;
-  // Prevent giant-mediaBox PDFs from exploding into 5000px canvases
-  const clampedScale = Math.min(targetScale, maxW / Math.max(1, baseVp.width));
-  const viewport = page.getViewport({ scale: Math.max(1.0, clampedScale) });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.floor(viewport.width));
-  canvas.height = Math.max(1, Math.floor(viewport.height));
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  await page.render({ canvasContext: ctx, viewport }).promise;
-
+export function enhanceCanvasForArabic(canvas, preprocessMode = "auto", cropMargins = true) {
   if (preprocessMode === "off" && !cropMargins) {
     return { canvas, isBlank: false };
   }
 
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const w = canvas.width;
   const h = canvas.height;
   const imgData = ctx.getImageData(0, 0, w, h);
@@ -349,7 +324,6 @@ export async function renderPageToCanvas(
   }
 
   // Only apply grayscale/illumination LUT when the page actually needs enhancement (or mode === "always").
-  // Clean white-background digital scans stay crisp and fast without extra pixel re-writes.
   const needsEnhance = preprocessMode === "always" || (preprocessMode === "auto" && (p90 < 235 || p50 - p005 < 155));
   if (needsEnhance) {
     const whitePoint = Math.max(145, p50 - 14);
@@ -375,9 +349,9 @@ export async function renderPageToCanvas(
     ctx.putImageData(imgData, 0, 0);
   }
 
-  // Safe white-margin cropping (only when saving significant area & not overlaying searchable PDF geometry)
+  // Safe white-margin cropping (reduces scanned pixel area while keeping full Arabic letter & dot padding)
   if (cropMargins && maxX > minX && maxY > minY) {
-    const pad = 32;
+    const pad = 34;
     const cx0 = Math.max(0, minX - pad);
     const cy0 = Math.max(0, minY - pad);
     const cx1 = Math.min(w, maxX + pad);
@@ -399,6 +373,34 @@ export async function renderPageToCanvas(
   }
 
   return { canvas, isBlank: false };
+}
+
+/**
+ * Render a PDF page onto a DPI-clamped Canvas with optimal automatic clarity for Arabic text.
+ */
+export async function renderPageToCanvas(
+  pdfDoc,
+  pageNumber,
+  preprocessMode = "auto",
+  cropMargins = true
+) {
+  const page = await pdfDoc.getPage(pageNumber);
+  const baseVp = page.getViewport({ scale: 1.0 });
+  const targetScale = 2.5;
+  const maxW = 1900;
+  // Prevent giant-mediaBox PDFs from exploding into huge canvases while keeping Arabic dots crisp
+  const clampedScale = Math.min(targetScale, maxW / Math.max(1, baseVp.width));
+  const viewport = page.getViewport({ scale: Math.max(1.0, clampedScale) });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return enhanceCanvasForArabic(canvas, preprocessMode, cropMargins);
 }
 
 export function getDigitalPageResult(pageInfo) {
